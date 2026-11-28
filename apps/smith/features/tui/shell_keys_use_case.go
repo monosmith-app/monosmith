@@ -89,6 +89,15 @@ func (s *Shell) key(msg tea.KeyMsg) tea.Cmd {
 		s.pal = p
 		return s.afterPalette(res)
 	}
+	if cmd, ok := s.dockKey(msg); ok {
+		return cmd
+	}
+	if name == "`" && !s.editing() && !s.filtering && !s.logTyping && s.toggleDock() {
+		return nil
+	}
+	if (name == "q" && !s.editing() || name == "ctrl+c" && !s.running()) && s.quitWithDock() {
+		return nil
+	}
 	if s.fullRun() && (name == "esc" || name == "Z") { // words:literal
 		s.toggleFullRun()
 		return nil
@@ -205,6 +214,9 @@ func (s *Shell) afterConfirm(c dialog.Confirm, out dialog.Outcome) tea.Cmd {
 	}
 	if isLinkDialog(c) {
 		return s.afterLink(out)
+	}
+	if isDockDialog(c) {
+		return s.afterDock(c, out)
 	}
 	if c.Info {
 		return s.leaveForm()

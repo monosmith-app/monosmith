@@ -102,9 +102,8 @@ func (s *Shell) execute(argv []string, confirmed bool) tea.Cmd {
 		return nil
 	}
 	if commands.NeedsOwnTerminal(argv) {
-		// The run panel is not a terminal: the app could not draw or read keys.
-		s.say(words.Say("tui.run.needs_own_terminal", "commandLine", commands.Line(argv)))
-		return nil
+		// The run panel is not a terminal: the app runs in the terminal dock.
+		return s.startInDock(argv)
 	}
 	if s.running() {
 		s.say(words.Say("tui.run.a_run_is_in_progress_ctrl"))

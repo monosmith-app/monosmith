@@ -3,6 +3,7 @@ package tui
 import (
 	"github.com/monosmith-app/monosmith/apps/smith/features/tui/packageprompt"
 	"github.com/monosmith-app/monosmith/apps/smith/features/tui/pane"
+	"github.com/monosmith-app/monosmith/apps/smith/features/tui/terminal"
 	"io"
 	"time"
 
@@ -118,6 +119,13 @@ type Config struct {
 	// the person's own preferences, never in the workspace.
 	Pins     []string
 	SavePins func(pins []string)
+	// Terminal starts a program in a pseudo-terminal for the terminal dock (nil
+	// keeps the dock off: a start task then names the line to run elsewhere).
+	Terminal func(spec terminal.Spec) (terminal.Screen, error)
+	// DockAlways is true once the person chose to always run start in the dock;
+	// SaveDockAlways keeps that answer.
+	DockAlways     bool
+	SaveDockAlways func()
 	// Durations are how long the tasks took in their last runs, for the time
 	// estimate of the Runs view; SaveDurations keeps them after a run (nil keeps
 	// none). They live in the workspace's local cache, never in the remote one.
@@ -407,6 +415,16 @@ type Shell struct {
 	// pins are the projects pinned to the rail, in order; savePins keeps them.
 	pins     []string
 	savePins func([]string)
+	// dock is the terminal dock and its programs (see package terminal);
+	// openTerminal starts one; dockAlways skips the question before a start;
+	// dockEnded marks the programs whose end was told; dockQuitAsked holds the
+	// first quit while programs run.
+	dock           terminal.Dock
+	openTerminal   func(terminal.Spec) (terminal.Screen, error)
+	dockAlways     bool
+	saveDockAlways func()
+	dockEnded      map[terminal.Screen]bool
+	dockQuitAsked  bool
 	// wsRoot is the folder of the workspace, which the projects' roots are relative to.
 	wsRoot string
 	// zoom is set while the detail fills the pane on a wide screen (z).
@@ -466,6 +484,7 @@ func NewShell(cfg Config) Shell {
 	sh.problem, sh.commitOps, sh.environments = cfg.Problem, cfg.CommitOperations, cfg.Environments
 	sh.hyperlinks = cfg.Hyperlinks
 	sh.pins, sh.savePins = append([]string(nil), cfg.Pins...), cfg.SavePins
+	sh.openTerminal, sh.dockAlways, sh.saveDockAlways = cfg.Terminal, cfg.DockAlways, cfg.SaveDockAlways
 	sh.durations, sh.saveDurations = cfg.Durations, cfg.SaveDurations
 	sh.commitSet, sh.commitChoice, sh.saveCommit = cfg.CommitOperationsSet, cfg.CommitChoice, cfg.SaveCommitChoice
 	if cfg.Repair != nil {
@@ -748,9 +767,9 @@ func (s Shell) lay() layout.Layout {
 	}
 	if s.settingsFixedList() {
 		// The list of sections keeps one width; the settings take the rest.
-		return layout.DivideFixedList(s.w, s.h, settingsview.ListWidth())
+		return s.dockLayout(layout.DivideFixedList(s.w, s.h, settingsview.ListWidth()))
 	}
-	return layout.DivideWith(s.w, s.h, s.hasDetail() && !s.zoomed(), s.detailWidth())
+	return s.dockLayout(layout.DivideWith(s.w, s.h, s.hasDetail() && !s.zoomed(), s.detailWidth()))
 }
 
 // canShow is true for a view the shell can open: a tab of the strip, or the

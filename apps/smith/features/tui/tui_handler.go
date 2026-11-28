@@ -3,6 +3,7 @@ package tui
 import (
 	"errors"
 	"fmt"
+	"github.com/monosmith-app/monosmith/apps/smith/features/tui/terminal"
 	"io"
 	"os"
 	"strings"
@@ -174,6 +175,9 @@ func chooseOnce(version string, out io.Writer, catalog []clicontract.CommandDesc
 		CommitOperationsSet: commitSet, CommitChoice: prefs.CommitChoices[workspaceRoot], SaveCommitChoice: commitChoiceSaver(workspaceRoot),
 		// The pinned projects are the person's own, kept by workspace beside the other choices.
 		Pins: prefs.Pins[workspaceRoot], SavePins: pinsSaver(workspaceRoot),
+		// A start task runs in the terminal dock, in a pseudo-terminal of its own.
+		Terminal:   func(spec terminal.Spec) (terminal.Screen, error) { return terminal.Start(spec) },
+		DockAlways: prefs.StartInDock, SaveDockAlways: saveStartInDock,
 	}
 	cfg.Notice = strings.Join(updatenotice.Start(updatenotice.ForThisProcess(version, 0)).Lines(), "  ")
 	// A newer smith that is already known: the status bar says it, the first time the

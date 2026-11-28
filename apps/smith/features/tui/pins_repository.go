@@ -26,3 +26,12 @@ func pinsSaver(root string) func(pins []string) {
 		_ = userprefs.Save(home, p)
 	}
 }
+
+// saveStartInDock keeps the answer "always run start in the dock" in the
+// preferences file of the person.
+func saveStartInDock() {
+	home := pluginhost.Home()
+	p, _ := userprefs.Load(home)
+	p.StartInDock = true
+	_ = userprefs.Save(home, p)
+}

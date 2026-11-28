@@ -24,6 +24,8 @@ type TaskRow struct {
 	Key string
 	// OwnTerminal is true for a task that needs a terminal of its own (start).
 	OwnTerminal bool
+	// InDock is true while the task's program runs in the terminal dock.
+	InDock bool
 }
 
 // TaskTable draws the table of the Tasks section in the look of
@@ -71,7 +73,11 @@ func TaskTable(th theme.Theme, rows []TaskRow, w, cursor int, focused bool, tick
 	own := ""
 	for i, r := range rows {
 		result := Glyph(th, r.Mark, tick) + " " + r.Result
-		if r.OwnTerminal && r.Mark == NotRun {
+		switch {
+		case r.InDock:
+			result = th.Success("● ") + words.Say("projectpage.tasks.in_dock")
+			own = r.Name
+		case r.OwnTerminal && r.Mark == NotRun:
 			result = th.Muted(words.Say("projectpage.tasks.own_terminal"))
 			own = r.Name
 		}

@@ -31,7 +31,7 @@ func TestTheTasksTableHasAHeaderARuleAndARowForEachTask(t *testing.T) {
 		{2, []string{"build", "✓ passed", "4.1s", "hit", "b"}},
 		{3, []string{"test", "× failed", "21.6s", "miss", "t"}},
 		{4, []string{"package", "– not run", "–"}},
-		{5, []string{"start", "own terminal", "never cached", "s"}},
+		{5, []string{"start", "terminal dock", "never cached", "s"}},
 	} {
 		row := pane.Strip(lines[want.line])
 		for _, s := range want.text {
@@ -43,7 +43,7 @@ func TestTheTasksTableHasAHeaderARuleAndARowForEachTask(t *testing.T) {
 			t.Fatalf("line %d answers a click with task %d", want.line, rowOf[want.line])
 		}
 	}
-	if note := pane.Strip(strings.Join(lines[6:], " ")); !strings.Contains(note, "start runs in your terminal") {
+	if note := pane.Strip(strings.Join(lines[6:], " ")); !strings.Contains(note, "start runs in the terminal dock") {
 		t.Fatalf("the table says which task needs its own terminal: %q", note)
 	}
 }

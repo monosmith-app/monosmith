@@ -20,8 +20,11 @@ type Layout struct {
 	// Main is the frame of the list (or of the detail, when it has the whole
 	// width); Detail is the frame beside it, present only in the wide layout.
 	Main, Detail Rect
-	Footer       Rect
-	StatusBar    Rect
+	// Dock is the terminal dock under Main and Detail, as wide as both; empty
+	// while no dock is shown (see WithDock).
+	Dock      Rect
+	Footer    Rect
+	StatusBar Rect
 }
 
 // RailWidth is the width of the rail of views: the longest view name
@@ -148,6 +151,8 @@ func (l Layout) AreaAt(x, y int) Area {
 		return Tabs
 	case l.Rail.Contains(x, y):
 		return Rail
+	case l.Dock.Contains(x, y):
+		return Dock
 	case l.Detail.Contains(x, y):
 		return Detail
 	case l.Main.Contains(x, y):
@@ -178,5 +183,38 @@ func DivideFixedList(width, height, listW int) Layout {
 	main := pane.Clamp(listW, 1, max(cw-MinDetail, 1))
 	l.Main.W = main
 	l.Detail = Rect{l.Main.X + main, l.Main.Y, cw - main, l.Main.H}
+	return l
+}
+
+// MinAbove is the least height Main keeps above the dock.
+const MinAbove = 8
+
+// WithDock takes the terminal dock from the foot of Main and Detail: rows
+// rows high (a share of the content when rows is 0), as wide as both together.
+// A layout that is not wide, or too low to keep MinAbove rows above the dock,
+// stays as it is.
+//
+// Parameters: rows is the height of the dock; 0 asks for two fifths of the content.
+// Returns: the layout with Dock set and Main and Detail shortened.
+func (l Layout) WithDock(rows int) Layout {
+	if l.Mode != Wide {
+		return l
+	}
+	if rows <= 0 {
+		rows = max(l.Main.H*2/5, 6)
+	}
+	rows = min(rows, l.Main.H-MinAbove)
+	if rows < 4 {
+		return l
+	}
+	l.Main.H -= rows
+	if l.Detail.W > 0 {
+		l.Detail.H -= rows
+	}
+	right := l.Main.X + l.Main.W
+	if l.Detail.W > 0 {
+		right = l.Detail.X + l.Detail.W
+	}
+	l.Dock = Rect{l.Main.X, l.Main.Y + l.Main.H, right - l.Main.X, rows}
 	return l
 }
