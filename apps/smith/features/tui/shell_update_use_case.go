@@ -36,6 +36,7 @@ func (s Shell) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	s.refreshPalette()
 	s.trackWait()
 	if s.quit {
+		s.dock.StopAll()
 		return s, tea.Quit
 	}
 	if s.animating() && !s.ticking {
@@ -162,6 +163,8 @@ func (s *Shell) handle(msg tea.Msg) tea.Cmd {
 		if s.run != nil && !s.run.Finished && s.proc == msg.proc {
 			s.run.Plan(msg.ids)
 		}
+	case dockMsg:
+		return s.dockChanged(msg)
 	case outputMsg:
 		return s.output(msg)
 	}

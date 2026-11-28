@@ -3,6 +3,7 @@ package tui
 import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/monosmith-app/monosmith/apps/smith/features/tui/footer"
+	"github.com/monosmith-app/monosmith/apps/smith/features/tui/pane"
 )
 
 // footerHints are the key hints of the open view, placed in the screen's width.
@@ -23,6 +24,9 @@ func (s Shell) footerHints() []footer.Placed {
 
 // footerRow draws the hints; the one under the pointer is highlighted.
 func (s Shell) footerRow() string {
+	if hint, ok := s.dockHint(); ok {
+		return pane.Fit(" "+s.th.Muted(hint), s.w)
+	}
 	hover := -1
 	if s.mouseY == s.lay().Footer.Y {
 		hover = s.mouseX

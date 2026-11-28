@@ -73,6 +73,9 @@ func (s *Shell) mouse(msg tea.MouseMsg) tea.Cmd {
 		return s.modalMouse(e)
 	}
 	s.mouseX, s.mouseY, s.mouseShift = e.X, e.Y, e.Shift
+	if s.dockMouse(e) {
+		return nil
+	}
 	if s.splitMouse(e) || s.selectMouse(e) {
 		return nil
 	}

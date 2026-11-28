@@ -193,7 +193,7 @@ func (s Shell) body() []string {
 			rows[at] = pane.Splice(rows[at], j.X, 1, s.th.Border(j.Glyph, focused))
 		}
 	}
-	return rows
+	return append(rows, s.dockRows(l, railLines)...)
 }
 
 // framed draws a pane at box: its lines, drawn for the inside in, with one
@@ -252,7 +252,7 @@ func (s Shell) toastRows(innerH int) int {
 func (s Shell) overlays(rows []string) []string {
 	l := s.lay()
 	if s.modalOpen() {
-		for _, r := range []layout.Rect{l.Main.Inner(), l.DetailInner()} {
+		for _, r := range []layout.Rect{l.Main.Inner(), l.DetailInner(), l.Dock.Inner()} {
 			rows = blankRect(rows, layout.Rect{X: r.X - layout.Pad, Y: r.Y, W: r.W + 2*layout.Pad, H: r.H})
 		}
 		for i := range rows {

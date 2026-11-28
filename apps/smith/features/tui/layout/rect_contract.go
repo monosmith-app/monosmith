@@ -47,11 +47,13 @@ const (
 	Footer
 	StatusBar
 	Rail
+	// Dock is the terminal dock under the content.
+	Dock
 )
 
 // String names the area.
 func (a Area) String() string {
-	return words.Say([...]string{"layout.area.nowhere", "layout.area.header", "layout.area.tabs", "layout.area.main", "layout.area.detail", "layout.area.footer", "layout.area.status", "layout.area.rail"}[a])
+	return words.Say([...]string{"layout.area.nowhere", "layout.area.header", "layout.area.tabs", "layout.area.main", "layout.area.detail", "layout.area.footer", "layout.area.status", "layout.area.rail", "layout.area.dock"}[a])
 }
 
 // Mode is how much of the interface fits.

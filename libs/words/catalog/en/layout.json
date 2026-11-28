@@ -6,5 +6,6 @@
   "layout.area.detail": "detail",
   "layout.area.footer": "footer",
   "layout.area.status": "status bar",
-  "layout.area.rail": "rail"
+  "layout.area.rail": "rail",
+  "layout.area.dock": "terminal dock"
 }

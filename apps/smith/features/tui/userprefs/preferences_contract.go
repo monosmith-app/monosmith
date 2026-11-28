@@ -28,6 +28,9 @@ type Preferences struct {
 	CompletionOffer string `json:"completionOffer,omitempty"`
 	// CompletionAskAfter is when to ask again after the answer "later".
 	CompletionAskAfter time.Time `json:"completionAskAfter,omitzero"`
+	// StartInDock is true once the person chose to always run start tasks in
+	// the terminal dock, so the interface stops asking first.
+	StartInDock bool `json:"startInDock,omitempty"`
 }
 
 // FileName is the file in the smith home.
