@@ -95,7 +95,7 @@ func TestTheFirstStartAsksThenRunsInTheDockWithTheKeys(t *testing.T) {
 	if l.sh().confirm == nil || len(*started) != 0 {
 		t.Fatal("the first start asks before it runs anything")
 	}
-	l.has("Run in the dock", "Always run start in the dock")
+	l.has("Run in the dock", "Always run start and tauri-dev in the dock")
 	l.keys("y")
 	if len(*started) != 1 || !l.sh().dock.Visible() || !l.sh().dock.Focus {
 		t.Fatalf("the start runs in the dock, which has the keys: %d started", len(*started))
@@ -104,7 +104,7 @@ func TestTheFirstStartAsksThenRunsInTheDockWithTheKeys(t *testing.T) {
 	if lay.Dock.H == 0 || lay.Dock.Y != lay.Main.Y+lay.Main.H || lay.Dock.W != lay.Detail.X+lay.Detail.W-lay.Main.X {
 		t.Fatalf("the dock is under the content and as wide as it: %+v", lay)
 	}
-	l.has("Terminal ─", "web ● running", "VITE ready on http://localhost:1420/", "Ctrl+] back to smith")
+	l.has("Terminal ─", "web:start ● running", "VITE ready on http://localhost:1420/", "Ctrl+] back to smith")
 	f := (*started)[0]
 	if w, h := terminal.Inner(lay.Dock.W, lay.Dock.H); f.w != w || f.h != h {
 		t.Fatalf("the program's terminal is the inside of the dock: %dx%d, want %dx%d", f.w, f.h, w, h)
@@ -163,7 +163,7 @@ func TestAnEndedProgramSaysSoAndItsTabClosesWithEnter(t *testing.T) {
 	f := (*started)[0]
 	f.end(1)
 	l.send(dockMsg{screen: f})
-	l.has("web × exited 1", "Enter or Esc closes the tab")
+	l.has("web:start × exited 1", "Enter or Esc closes the tab")
 	l.keys("enter")
 	if len(l.sh().dock.Tabs) != 0 || l.sh().dock.Visible() {
 		t.Fatal("Enter closes the tab of an ended program and the empty dock hides")

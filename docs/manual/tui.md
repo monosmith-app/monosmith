@@ -226,7 +226,7 @@ is in the accent, bold and underlined. `Tab`, the side arrows or a click change 
 - **Tasks** is a table: Task, Last result (its mark and its words), Time, Cache (`hit`, `hit ·
   remote`, `miss`, or `never cached` for a task that smith does not cache) and Key. `Up` and `Down`
   choose a task, and `Enter` or a double click runs it, as its key does. A task that needs a
-  terminal of its own (`start`) says `terminal dock`, or `● running in the dock` while it runs, and a
+  terminal of its own (`start`, or `tauri-dev` of a Tauri app) says `terminal dock`, or `● running in the dock` while it runs, and a
   line under the table says that it runs in the [terminal dock](#the-terminal-dock).
 - **Dependencies** has two boxes, **Uses** (the projects it imports) and **Used by** (the projects
   that import it, with "a change here tests them too"), then the buttons `Install a package… (+)`
@@ -295,19 +295,20 @@ tracks changed. The Runs view lists its tasks as it does for `smith run`.
 
 ### The terminal dock
 
-The Runs view is not a terminal, so an app's `start` task runs in the **terminal dock**: a pane
+The Runs view is not a terminal, so an app's `start` task and a Tauri app's `tauri-dev` task run in the
+**terminal dock**: a pane
 under the content, as wide as the list and the detail together. smith starts
-`smith run start -p <project>` there in a pseudo-terminal (ConPTY on Windows, a PTY on macOS and
+`smith run start -p <project>` (or `smith run tauri-dev -p <project>`) there in a pseudo-terminal (ConPTY on Windows, a PTY on macOS and
 Linux), so the app sees a real terminal: a dev server, a TUI or a REPL works as in a terminal of
 its own, with its colours, its keys and Ctrl+C.
 
-- **The first start asks.** The dialog `Run <project> start` offers `Run in the dock` and the line
-  to run in another terminal instead. Tick `Always run start in the dock` (`A`) to stop the
+- **The first start asks.** The dialog `Run <project>:<task>` offers `Run in the dock` and the line
+  to run in another terminal instead. Tick `Always run start and tauri-dev in the dock` (`A`) to stop the
   question; smith keeps the answer in `tui.json` in the smith home.
-- **The title** is `Terminal ─` and one tab for each app with its state: `web ● running`,
-  `api × exited 1`. The open tab is in bold. A click on a tab opens it.
+- **The title** is `Terminal ─` and one tab for each task with its state: `web:start ● running`,
+  `desk:tauri-dev × exited 1`. The open tab is in bold. A click on a tab opens it.
 - **The keys.** A new app gets the keys: the dock border and title are in the accent, and every
-  key, `Ctrl+C` included, goes to the app. The footer says `Keys go to <project> · Ctrl+] back to
+  key, `Ctrl+C` included, goes to the app. The footer says `Keys go to <project>:<task> · Ctrl+] back to
   smith`. `Ctrl+]`, or a click outside the dock, gives the keys back to smith; a click in the dock
   gives them to the app again. A paste goes to the app as a paste.
 - **`` ` ``** hides the dock, and shows it again with the keys. The app runs on while the dock is

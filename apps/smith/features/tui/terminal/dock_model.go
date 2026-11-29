@@ -23,8 +23,8 @@ type Screen interface {
 
 // Tab is one program in the dock: the project it runs for and its command line.
 type Tab struct {
-	// Project names the tab.
-	Project string
+	// Name names the tab: the project and the task, as in api:start.
+	Name string
 	// Line is the command line, as a person would type it.
 	Line string
 	// Screen is the running program.
@@ -52,13 +52,13 @@ type Dock struct {
 	Focus bool
 }
 
-// Find is the index of the tab of a project.
+// Find is the index of the tab with a name.
 //
-// Parameters: project is the name to look for.
+// Parameters: name is the tab name to look for (project:task).
 // Returns: the index, or -1.
-func (d Dock) Find(project string) int {
+func (d Dock) Find(name string) int {
 	for i, t := range d.Tabs {
-		if t.Project == project {
+		if t.Name == name {
 			return i
 		}
 	}
@@ -98,7 +98,7 @@ func (d Dock) Visible() bool { return d.Shown && len(d.Tabs) > 0 }
 //
 // Parameters: t is the new tab.
 func (d *Dock) Open(t Tab) {
-	if i := d.Find(t.Project); i >= 0 {
+	if i := d.Find(t.Name); i >= 0 {
 		d.Tabs[i] = t
 		d.Active = i
 	} else {
