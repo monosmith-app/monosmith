@@ -188,7 +188,7 @@ func (s Shell) taskRows(p projectlist.Project) []projectpage.TaskRow {
 		}
 		r := projectpage.TaskRow{Name: t.Name, Key: key, Cached: t.Cache, Result: words.Say("tui.projects.result.not_run"),
 			OwnTerminal: commands.NeedsOwnTerminal(commands.RunArgv(t.Name, p.Name))}
-		if i := s.dock.Find(p.Name); r.OwnTerminal && i >= 0 && s.dock.Tabs[i].Running() {
+		if i := s.dock.Find(p.Name + ":" + t.Name); r.OwnTerminal && i >= 0 && s.dock.Tabs[i].Running() {
 			r.InDock = true
 		}
 		if run, task := s.lastTask(p.Name + ":" + t.Name); task != nil {

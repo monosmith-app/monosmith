@@ -29,41 +29,41 @@ func isDockDialog(c dialog.Confirm) bool {
 	return !c.Info && len(c.Argv) > 1 && c.Argv[0] == dockArgv
 }
 
-// startInDock runs a command that needs a terminal of its own (start) in the
-// terminal dock. A project whose program still runs shows that tab and starts
-// no second copy. Until the person ticks "always", a question comes first.
+// startInDock runs a command that needs a terminal of its own (start,
+// tauri-dev) in the terminal dock. A task whose program still runs shows that
+// tab and starts no second copy. Until the person ticks "always", a question comes first.
 func (s *Shell) startInDock(argv []string) tea.Cmd {
 	if s.openTerminal == nil {
 		s.say(words.Say("tui.run.needs_own_terminal", "commandLine", commands.Line(argv)))
 		return nil
 	}
-	project := dockProject(argv)
-	if i := s.dock.Find(project); i >= 0 && s.dock.Tabs[i].Running() {
+	name := dockName(argv)
+	if i := s.dock.Find(name); i >= 0 && s.dock.Tabs[i].Running() {
 		s.dock.Show(i)
 		return nil
 	}
 	if !s.dockAlways {
-		s.askDock(argv, project)
+		s.askDock(argv, name)
 		return nil
 	}
 	return s.openDock(argv)
 }
 
-// dockProject is the name of the tab of a command line: its first project, or
-// the line itself when it names none.
-func dockProject(argv []string) string {
-	if req, ok := commands.ParseRun(argv); ok && len(req.Projects) > 0 {
-		return req.Projects[0]
+// dockName is the name of the tab of a command line: its first project and
+// its task (api:start), or the line itself when it names no project.
+func dockName(argv []string) string {
+	if req, ok := commands.ParseRun(argv); ok && len(req.Projects) > 0 && len(req.Tasks) > 0 {
+		return req.Projects[0] + ":" + req.Tasks[0]
 	}
 	return commands.Line(argv)
 }
 
 // askDock asks before the first start in the dock: run it there (and maybe
 // always), or cancel and run it in another terminal.
-func (s *Shell) askDock(argv []string, project string) {
+func (s *Shell) askDock(argv []string, name string) {
 	line := commands.Line(argv)
 	c := dialog.NewConfirm(
-		words.Say("terminal.ask.title", "project", project),
+		words.Say("terminal.ask.title", "task", name),
 		words.Say("terminal.ask.why", "commandLine", line),
 		append([]string{dockArgv}, argv...),
 	).WithRunLabel(words.Say("terminal.ask.run")).
@@ -103,7 +103,7 @@ func (s *Shell) openDock(argv []string) tea.Cmd {
 		s.notify(words.Say("terminal.cannot_start", "commandLine", commands.Line(argv), "err", err.Error()), toast.Error)
 		return nil
 	}
-	s.dock.Open(terminal.Tab{Project: dockProject(argv), Line: commands.Line(argv), Screen: scr})
+	s.dock.Open(terminal.Tab{Name: dockName(argv), Line: commands.Line(argv), Screen: scr})
 	s.say(words.Say("terminal.shown"))
 	return watchDock(scr)
 }
@@ -143,7 +143,7 @@ func (s *Shell) dockChanged(msg dockMsg) tea.Cmd {
 			if code != 0 {
 				kind = toast.Error
 			}
-			s.notify(words.Say("terminal.ended", "project", s.dock.Tabs[i].Project, "code", strconv.Itoa(code)), kind)
+			s.notify(words.Say("terminal.ended", "project", s.dock.Tabs[i].Name, "code", strconv.Itoa(code)), kind)
 		}
 		return nil
 	}
@@ -260,7 +260,7 @@ func (s Shell) dockHint() (string, bool) {
 	}
 	t, _ := s.dock.Current()
 	if !t.Running() {
-		return words.Say("terminal.hint.ended", "project", t.Project), true
+		return words.Say("terminal.hint.ended", "project", t.Name), true
 	}
-	return words.Say("terminal.hint.focused", "project", t.Project), true
+	return words.Say("terminal.hint.focused", "project", t.Name), true
 }

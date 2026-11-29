@@ -39,7 +39,7 @@ func Inner(w, h int) (int, int) { return max(w-4, 0), max(h-2, 0) }
 func title(th theme.Theme, d Dock) string {
 	var parts []string
 	for i, t := range d.Tabs {
-		name := t.Project
+		name := t.Name
 		if i == d.Active {
 			name = th.Bold(name)
 		}
@@ -69,7 +69,7 @@ func TabAt(th theme.Theme, d Dock, x int) int {
 	// The title starts after "╭─ ", as pane.Frame draws it.
 	at := 3 + pane.Width(words.Say("terminal.dock.title")+" ─ ")
 	for i, t := range d.Tabs {
-		w := pane.Width(t.Project + " " + state(th, t))
+		w := pane.Width(t.Name + " " + state(th, t))
 		if x >= at && x < at+w {
 			return i
 		}
