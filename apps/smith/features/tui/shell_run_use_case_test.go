@@ -258,5 +258,6 @@ func TestARunWhoseTasksPassedButWhoseCommandFailedDoesNotSayTheTasksFailed(t *te
 	}, exit: runner.Exit{Code: 1}}
 	l.keys("b")
 	l.has("2 tasks passed, then smith run build -p orders failed")
+	l.has("$ smith run build -p orders  × failed")
 	l.hasNot("Failed 2 tasks")
 }

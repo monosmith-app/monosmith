@@ -68,6 +68,11 @@ func leftSide(th theme.Theme, in Info, short bool) string {
 	}
 	if counts := countsOf(th, in, short); counts != "" && in.State != Running {
 		middle = counts
+		if in.State == Failed && in.Failed == 0 {
+			// Every task passed and the command failed after them (verify's
+			// clean-tree check): the counts alone would read as a success.
+			middle = th.Failure(th.Icons.Failed+words.Say("statusbar.failed")) + "  " + counts
+		}
 	} else {
 		switch in.State {
 		case Passed:
