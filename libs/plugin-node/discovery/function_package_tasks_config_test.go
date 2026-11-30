@@ -2,6 +2,7 @@ package discovery
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
@@ -21,8 +22,24 @@ func TestApplyFunctionPackage(t *testing.T) {
 		if !p.Cache || !slices.Equal(p.DependsOn, []string{"build", "^build"}) || p.Env[PrebuiltEnv] != "1" || p.Verify {
 			t.Fatalf("package %+v", p)
 		}
-		if !slices.Equal(p.Outputs, []string{"../../dist/apps/api", "../../dist/drop/api"}) {
-			t.Fatalf("the zip and its dist/drop copy are the outputs: %v", p.Outputs)
+		// Not the build folder: smith clears outputs before a task runs, so
+		// the package would delete the build it packs.
+		if !slices.Equal(p.Outputs, []string{"../../dist/drop/api"}) {
+			t.Fatalf("the dist/drop copy is the only output: %v", p.Outputs)
+		}
+	})
+
+	t.Run("package writes nothing inside the build it packs", func(t *testing.T) {
+		// smith clears a task's outputs before it runs: an output inside the
+		// build folder would delete the package.json and host.json it packs.
+		beforeEach()
+		build := TaskFor("build", "apps/api", scripts)
+		for _, b := range build.Outputs {
+			for _, o := range tasks["package"].Outputs {
+				if o == b || strings.HasPrefix(o, b+"/") || strings.HasPrefix(b, o+"/") {
+					t.Fatalf("package output %s overlaps the build output %s", o, b)
+				}
+			}
 		}
 	})
 

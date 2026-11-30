@@ -246,3 +246,17 @@ func TestEscOnAFinishedRunGoesBackToTheProjectAndEnterOnARecentRunOpensItAgain(t
 	l.has("passed", "Back (Esc)")
 	l.hasNot("Last result") // the right panel shows the run, not the project
 }
+
+func TestARunWhoseTasksPassedButWhoseCommandFailedDoesNotSayTheTasksFailed(t *testing.T) {
+	l := newLab(t, true, 210, 36)
+	l.next = &scripted{lines: []string{
+		"kit:build ▶ go build ./...",
+		"kit:build ✓ 106ms",
+		"sdk:test ✓ from cache",
+		"✓ 2/2 tasks succeeded (1 from cache) in 1s",
+		"smith: tracked files are changed after verify",
+	}, exit: runner.Exit{Code: 1}}
+	l.keys("b")
+	l.has("2 tasks passed, then smith run build -p orders failed")
+	l.hasNot("Failed 2 tasks")
+}

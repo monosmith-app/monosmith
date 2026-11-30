@@ -311,6 +311,10 @@ func (s Shell) runState(c runview.Counts) string {
 		return s.th.Muted(s.th.Icons.Cancelled) + " " + s.th.Title(words.Say("runpage.state.stopped", "what", what))
 	case s.run.OK():
 		return s.th.Success(s.th.Icons.Passed) + " " + s.th.Title(words.Say("runpage.state.passed", "what", what))
+	case c.Total > 0 && c.Failed == 0 && c.Cancelled == 0 && c.Done == c.Total:
+		// Every task passed and the command failed after them (verify's
+		// clean-tree check): the tasks did not fail.
+		return s.th.Failure(s.th.Icons.Failed) + " " + s.th.Title(words.Say("runpage.state.failed_after", "what", what, "commandLine", s.run.CommandLine()))
 	}
 	return s.th.Failure(s.th.Icons.Failed) + " " + s.th.Title(words.Say("runpage.state.failed", "what", what))
 }

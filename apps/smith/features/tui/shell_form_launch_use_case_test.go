@@ -273,3 +273,14 @@ func TestTheConvertFormAsksTheBuildOutputsAndPassesTheAnswer(t *testing.T) {
 		t.Fatalf("the command did not get --outputs app:build=declared: captured %v, started %v", l.captured, l.started)
 	}
 }
+
+func TestADoubleClickOnTheVerifyRowRunsSmithVerify(t *testing.T) {
+	l := newLab(t, true, 140, 34)
+	l.keys("4")
+	l.send(boundaryResult())
+	x, y := l.find("Verify the workspace as CI does")
+	l.doubleClick(x, y)
+	if got := l.lastStarted(); got != "verify" {
+		t.Fatalf("a double click started %q, not smith verify", got)
+	}
+}

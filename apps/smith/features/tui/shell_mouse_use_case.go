@@ -384,6 +384,12 @@ func (s *Shell) clickHit(c content, rx, ry int, double bool) tea.Cmd {
 		}
 	case "finding":
 		s.doctor = s.doctor.SelectRow(h.index)
+		if double {
+			// A double click on a check doctor does not run (verify, the slice layout) runs it, as Enter does.
+			if cmd, ok := s.runSelectedExtra(); ok {
+				return cmd
+			}
+		}
 	case "release":
 		again := s.release.Cursor == h.index
 		s.release = s.release.SelectRow(h.index)
