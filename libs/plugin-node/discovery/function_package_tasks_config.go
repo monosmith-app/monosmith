@@ -26,9 +26,11 @@ func FunctionPackage(script string) bool {
 // and adds its check:
 //
 //   - package runs after the app's build and its libraries' builds, does not
-//     build them again (PrebuiltEnv), and caches the build folder with the zip
-//     and the copy smith ci pack keeps in dist/drop/<app>, so a run whose
-//     inputs did not change restores them instead of installing again;
+//     build them again (PrebuiltEnv), and caches the copy smith ci pack keeps
+//     in dist/drop/<app>, so a run whose inputs did not change restores it
+//     instead of installing again. The build folder is not an output: smith
+//     clears a task's outputs before it runs, which would delete the build the
+//     package reads (its package.json and host.json);
 //   - package-check lays out the stage and checks that every import is
 //     declared, without installing or zipping (smith func package --check).
 //     It runs in smith verify, where package used to.
@@ -46,7 +48,7 @@ func ApplyFunctionPackage(tasks map[string]protocol.Task, root string, scripts m
 	pack.DependsOn = deps
 	pack.Inputs = workspaceInputs
 	pack.Env = env
-	pack.Outputs = []string{protocol.BuildDirFromProject(root), protocol.FromProject(root, "dist/drop/"+path.Base(strings.Trim(root, "/")))}
+	pack.Outputs = []string{protocol.FromProject(root, "dist/drop/"+path.Base(strings.Trim(root, "/")))}
 	pack.Description = "Pack the function app into its zip and dist/drop (smith ci pack), after the builds it needs"
 	tasks["package"] = pack
 	tasks[PackageCheckTask] = protocol.Task{

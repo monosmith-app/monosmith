@@ -22,6 +22,7 @@
   "runpage.state.stopping": "Stopping {what}",
   "runpage.state.passed": "Passed {what}",
   "runpage.state.failed": "Failed {what}",
+  "runpage.state.failed_after": "{what} passed, then {commandLine} failed",
   "runpage.state.stopped": "Stopped {what}",
   "runpage.state.tasks.one": "{count} task",
   "runpage.state.tasks.other": "{count} tasks",
