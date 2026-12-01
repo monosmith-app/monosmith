@@ -21,6 +21,9 @@ const (
 	CI
 	Forms
 	Update
+	// Machine is the settings of this computer that are not about the
+	// interface: the container engine.
+	Machine
 	// Project is the settings of one project, listed last while one is open
 	// (see Model.OpenProject).
 	Project
@@ -31,7 +34,7 @@ const sectionCount = Project + 1
 
 // Sections lists the sections that are always there, in order; the Project
 // section follows them while a project is open.
-var Sections = []Section{Plugins, Architecture, Style, Workspace, Recipes, Assistants, CI, Forms, Update}
+var Sections = []Section{Plugins, Architecture, Style, Workspace, Recipes, Assistants, CI, Forms, Update, Machine}
 
 // sectionForms are the actions (by catalogue id, see guide.Action.Presents)
 // whose guided forms a section lists besides its own rows. The Forms section
@@ -44,7 +47,7 @@ var sectionForms = map[Section][]string{
 
 // Title is the name in the list.
 func (s Section) Title() string {
-	return [...]string{words.Say("settingsview.section.plugins"), words.Say("settingsview.section.architecture"), words.Say("settingsview.section.style"), words.Say("settingsview.section.workspace"), words.Say("settingsview.section.recipes"), words.Say("settingsview.section.assistants"), words.Say("settingsview.section.ci"), words.Say("settingsview.section.forms"), words.Say("settingsview.section.update"), words.Say("settingsview.section.project")}[s]
+	return [...]string{words.Say("settingsview.section.plugins"), words.Say("settingsview.section.architecture"), words.Say("settingsview.section.style"), words.Say("settingsview.section.workspace"), words.Say("settingsview.section.recipes"), words.Say("settingsview.section.assistants"), words.Say("settingsview.section.ci"), words.Say("settingsview.section.forms"), words.Say("settingsview.section.update"), words.Say("settingsview.section.machine"), words.Say("settingsview.section.project")}[s]
 }
 
 // About is the line under the heading of the open section.
@@ -59,6 +62,7 @@ func (s Section) About() string {
 		words.Say("settingsview.about.ci"),
 		words.Say("settingsview.about.forms"),
 		words.Say("settingsview.about.update"),
+		words.Say("settingsview.about.machine"),
 		words.Say("settingsview.about.project"),
 	}[s]
 }
@@ -120,6 +124,8 @@ const (
 	kindWorkspaceRecipe
 	// kindRecipeWizard opens the Write a recipe form; idx is the form.
 	kindRecipeWizard
+	// kindEngine is a container engine to choose (key auto, an engine, or other).
+	kindEngine
 )
 
 // item is one selectable row of a section; group is the heading it sits under.
@@ -159,6 +165,10 @@ func (m Model) items(s Section) []item {
 		}
 		for i, t := range theme.IconSetNames {
 			add(kindIcons, words.Say("settingsview.group.symbols"), t, i)
+		}
+	case Machine:
+		for i, k := range engineKeys() {
+			add(kindEngine, words.Say("settingsview.group.engine"), k, i)
 		}
 	case Workspace:
 		for i, st := range m.snap.Settings {

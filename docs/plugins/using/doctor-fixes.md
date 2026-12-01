@@ -20,7 +20,7 @@ finding that names a tool takes, and why a few have none.
 
    | Finding | Why it has no fix |
    |---|---|
-   | `Docker is running` | The tool is installed. The daemon is stopped, and starting Docker Desktop or the service is not a smith command. |
+   | `Container engine <engine> is running` | The tool is installed. The daemon is stopped, and starting Docker Desktop or the service is not a smith command. |
    | `Ninja`, `cppcheck`, `Maven`, `Gradle`, `LuaRocks`, `luacheck`, `Composer`, `Bundler`, `CocoaPods` | Helpers a project may skip. The package names differ by system and no catalogue entry is checked yet. The remedy names the official page. |
    | `the Android SDK`, `Flutter`, `Swift`, `Xcode`, `the Azure CLI`, `the Bicep CLI` | Large installers with their own license steps or a system limit (Xcode is macOS only). The remedy names the official page. |
    | `Playwright`, `the tauri CLI` | npm packages of the project: the fix is `smith install`, shown in the remedy, because it changes the project's dependencies. |

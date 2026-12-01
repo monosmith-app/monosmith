@@ -694,7 +694,7 @@ const (
 )
 
 // detailWant is how many rows the detail of each section would like.
-var detailWant = map[Section]int{Plugins: 8, Architecture: 10, Style: 9, Workspace: 10, Recipes: 6, Assistants: 4, CI: 4, Forms: 4, Update: 7, Project: 9}
+var detailWant = map[Section]int{Plugins: 8, Architecture: 10, Style: 9, Machine: 6, Workspace: 10, Recipes: 6, Assistants: 4, CI: 4, Forms: 4, Update: 7, Project: 9}
 
 // listLines draws every row of the list with its group headings; lineOf is the
 // line of each item. The row at the cursor is highlighted while the keyboard

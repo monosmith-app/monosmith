@@ -10,6 +10,7 @@ import (
 	"github.com/monosmith-app/monosmith/apps/smith/features/agentfiles"
 	"github.com/monosmith-app/monosmith/apps/smith/features/architecture"
 	"github.com/monosmith-app/monosmith/apps/smith/features/completioncommand"
+	"github.com/monosmith-app/monosmith/apps/smith/features/containerchoice"
 	"github.com/monosmith-app/monosmith/apps/smith/features/declarationspecifiers"
 	"github.com/monosmith-app/monosmith/apps/smith/features/devservers"
 	"github.com/monosmith-app/monosmith/apps/smith/features/directlink"
@@ -128,7 +129,10 @@ already have), then build and doctor.`,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		// [workspace] confirm says which plans ask; every plan reads it from here.
-		PersistentPreRun: func(*cobra.Command, []string) { applyConfirmSetting() },
+		PersistentPreRun: func(*cobra.Command, []string) {
+			applyConfirmSetting()
+			containerchoice.ApplySaved(plugintrust.Home(), os.Getenv, os.Setenv)
+		},
 	}
 	root.AddGroup(&cobra.Group{ID: "start", Title: "Create:"}, &cobra.Group{ID: "work", Title: "Work:"}, &cobra.Group{ID: "ship", Title: "Ship:"}, &cobra.Group{ID: "inspect", Title: "Inspect:"})
 	add := func(group string, cmds ...*cobra.Command) {

@@ -30,6 +30,8 @@ type Backend struct {
 	UnsetSetting func(path string) (string, error)
 	// Style is the person's saved choice of theme and symbols.
 	Style StylePrefs
+	// Engine is the container engine of this machine.
+	Engine EnginePrefs
 	// Update is what the Update section shows and changes.
 	Update UpdatePrefs
 	// TipSeen and MarkTipSeen keep whether Home still points at this tab.
@@ -57,6 +59,20 @@ type StylePrefs struct {
 	Getenv func(string) string
 	// Dark is whether the terminal's background is dark.
 	Dark bool
+}
+
+// EnginePrefs is the container engine choice the Machine section edits.
+type EnginePrefs struct {
+	// Saved is the engine kept for this machine, "" when smith finds it.
+	Saved string
+	// Path is the file the choice is kept in.
+	Path string
+	// Found is where an engine is on PATH, "" when it is not.
+	Found func(program string) string
+	// Now is the line that says which engine runs now and why.
+	Now func() string
+	// Save keeps the engine ("" to find it) and makes this process use it.
+	Save func(engine string) error
 }
 
 // UpdateInfo is what smith knows about a newer smith.

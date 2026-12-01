@@ -24,6 +24,30 @@ the official page, and you put `gradle` on your PATH yourself.
 Docker is listed only for a project that holds a `Dockerfile`, because only such a project builds an
 image. A workspace with no `Dockerfile` is never asked to install Docker.
 
+## The container engine
+
+smith builds, pushes and checks images with a container engine: `docker`, `podman`, `nerdctl`, or
+another program you name. They take the same commands. The engine is a choice of the machine, not of
+the workspace, so a teammate on Docker and you on Podman share one `smith.toml`.
+
+| What decides | Where |
+|---|---|
+| `SMITH_CONTAINER_ENGINE` | the variable, for one run or a pipeline; it wins over the rest |
+| your choice for this machine | `machine.json` in the smith home (`SMITH_HOME`, or `~/.smith`) |
+| nothing set | the first of `docker`, `podman` and `nerdctl` on PATH (this is what CI uses) |
+
+```text
+smith tools engine            # shows "container engine: podman (found)", and asks in a terminal
+smith tools engine podman     # this machine uses Podman
+smith tools engine /opt/finch/bin/finch
+smith tools engine auto       # forget the choice: smith finds the engine again
+```
+
+In a terminal, `smith tools engine` lists `Find it`, `docker`, `podman`, `nerdctl` (each says
+whether it is on PATH) and `Other…`, where you type the program or its path. The terminal interface
+has the same list in **Settings › Machine**. The release log and `smith doctor` name the engine they
+used, for example `container engine: docker (found)`.
+
 ## When to use it
 
 - After `smith adopt` or on a new machine, to see what the workspace needs before the first build.
@@ -49,6 +73,7 @@ Usage: `smith tools <command> [flags]`
 | Subcommand | Meaning |
 |---|---|
 | `smith tools install` | Install the programs the workspace needs, asking how for each |
+| `smith tools engine` | Show the container engine and choose the one this machine uses (docker, podman, nerdctl) |
 | `smith tools use` | Let smith use a tool from the folder winget put it in, without a change to PATH |
 
 | Flag | Type | Default | Effect |

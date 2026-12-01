@@ -5,6 +5,7 @@ import (
 
 	"github.com/monosmith-app/monosmith/apps/smith/features/architecture"
 	"github.com/monosmith-app/monosmith/apps/smith/features/configedit"
+	"github.com/monosmith-app/monosmith/apps/smith/features/containerchoice"
 	"github.com/monosmith-app/monosmith/apps/smith/features/pluginadmit"
 	"github.com/monosmith-app/monosmith/apps/smith/features/pluginhost"
 	"github.com/monosmith-app/monosmith/apps/smith/features/pluginusage"
@@ -13,6 +14,7 @@ import (
 	"github.com/monosmith-app/monosmith/apps/smith/features/tui/userprefs"
 	"github.com/monosmith-app/monosmith/apps/smith/features/workspace"
 	"github.com/monosmith-app/monosmith/libs/words/words"
+	"github.com/monosmith-app/monosmith/packages/plugin-sdk/containerengine"
 )
 
 // New is the backend for the workspace that holds dir. home is the smith home
@@ -21,6 +23,7 @@ import (
 func New(dir, home, version string, getenv func(string) string) settingsview.Backend {
 	root := func() (string, error) { return workspace.FindRootFrom(dir) }
 	prefs, _ := userprefs.Load(home)
+	machine, _ := containerchoice.Load(home)
 	b := settingsview.Backend{
 		Load: func() settingsview.Snapshot {
 			r, err := root()
@@ -138,6 +141,11 @@ func New(dir, home, version string, getenv func(string) string) settingsview.Bac
 				p.Theme, p.Icons = themeName, icons
 				return userprefs.Save(home, p)
 			},
+		},
+		Engine: settingsview.EnginePrefs{
+			Saved: machine.ContainerEngine, Path: containerchoice.Path(home), Found: containerchoice.FoundOnPath,
+			Now:  func() string { return containerengine.Current().String() },
+			Save: func(engine string) error { return containerchoice.Use(home, engine) },
 		},
 		TipSeen: prefs.SettingsTipSeen,
 		MarkTipSeen: func() {

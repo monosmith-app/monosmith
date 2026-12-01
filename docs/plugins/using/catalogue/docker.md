@@ -135,14 +135,14 @@ nothing. Docker is on the hosted Linux images of GitHub and Azure.
 
 | Check | Fails when |
 |---|---|
-| `Docker is running` | `docker version` cannot reach a daemon. Remedy: install and start Docker |
+| `Container engine <engine> is running` | `<engine> version` cannot reach a daemon. The engine is the one chosen for the machine ([`smith tools engine`](../../../manual/tools.md#the-container-engine)) or the first of docker, podman and nerdctl found. The remedy names another engine that answers, if one does |
 | `Docker Hub short description of <app> fits` | `short_description` is longer than 100 characters |
 | `Docker registries of <app> agree` | `registry` and `registries` contradict each other |
 
 ```text
-× Docker is running
-    docker version could not reach a daemon
-    → install and start Docker (https://docs.docker.com/get-docker/)
+× Container engine docker is running
+    container engine: docker (found): docker version could not reach a daemon
+    → podman answers: use it with `smith tools engine podman`, or start docker
 ```
 
 ## Verified

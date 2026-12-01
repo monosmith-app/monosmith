@@ -64,6 +64,8 @@ func (m Model) itemRow(th theme.Theme, it item, w int) string {
 		return "   " + choicerow.Radio(th, a.Name == m.snap.Architecture) + " " + pane.Cell(a.Name, 16) + th.Muted(a.Meaning)
 	case kindTheme:
 		return "   " + choicerow.Radio(th, normalise(it.key) == m.savedTheme) + " " + pane.Cell(it.key, 8) + th.Muted(words.Say(themeAbout[it.key]))
+	case kindEngine:
+		return m.engineRow(th, it.key)
 	case kindIcons:
 		return "   " + choicerow.Radio(th, normalise(it.key) == m.savedIcons) + " " + pane.Cell(it.key, 8) + th.Muted(words.Say(iconsAbout[it.key]))
 	case kindSetting:
@@ -196,6 +198,8 @@ func (m Model) summary(it item) string {
 		return oneLine(m.proj.Facts[it.idx].Explanation)
 	case kindTheme, kindIcons:
 		return words.Say("settingsview.summary.style")
+	case kindEngine:
+		return words.Say("settingsview.summary.engine")
 	case kindUpdate, kindUpdateMute:
 		return words.Say("settingsview.summary.update")
 	case kindArchitecture:
@@ -292,6 +296,8 @@ func (m Model) detail(th theme.Theme, it item, w int) []string {
 		}
 	case kindUpdateMute:
 		add(th.Bold(words.Say("settingsview.update.mute")), words.Say("settingsview.update.mute_about"), th.Muted(words.Say("settingsview.update.mute_enter")))
+	case kindEngine:
+		add(m.engineLines(th)...)
 	case kindTheme:
 		add(m.previewLines(th, it, w)...)
 	case kindIcons:
@@ -360,7 +366,7 @@ func (m Model) editorLines(th theme.Theme, w, h int) (lines []string, rowOf map[
 	case editRecipeName:
 		lines = append(lines, m.recipeNameLines(th, w)...)
 		keys = words.Say("settingsview.keys.install")
-	case editText, editInstall, editSearch:
+	case editText, editInstall, editSearch, editEngine:
 		if e.setting.Default != "" {
 			add(th.Muted(words.Say("settingsview.setting.default.line", "default", e.setting.Default)))
 		}

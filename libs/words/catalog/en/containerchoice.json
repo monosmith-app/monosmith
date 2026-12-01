@@ -1,0 +1,16 @@
+{
+  "containerchoice.short": "Show the container engine and choose the one this machine uses (docker, podman, nerdctl)",
+  "containerchoice.long": "smith builds and pushes images with a container engine: docker, podman, nerdctl, or a program you name. The choice belongs to this machine, not to the workspace: it is kept in machine.json in the smith home (~/.smith). With nothing chosen, smith uses the first of docker, podman and nerdctl it finds on PATH. SMITH_CONTAINER_ENGINE names the engine for one run, and on CI.",
+  "containerchoice.how": "Choose with smith tools engine docker|podman|nerdctl|<program>, or smith tools engine auto to let smith find it.",
+  "containerchoice.question": "Which container engine does this machine use?",
+  "containerchoice.auto": "Find it",
+  "containerchoice.auto.hint": "the first of docker, podman and nerdctl on PATH",
+  "containerchoice.found": "found: {path}",
+  "containerchoice.missing": "not found on PATH",
+  "containerchoice.other": "Other…",
+  "containerchoice.other.hint": "type the program or its path",
+  "containerchoice.type": "Program: ",
+  "containerchoice.saved": "This machine now uses {engine} for images (saved in {file}).",
+  "containerchoice.saved.auto": "smith finds the container engine again (saved in {file}).",
+  "containerchoice.not_on_path": "{engine} is not on PATH yet: install it, or type its full path with smith tools engine."
+}

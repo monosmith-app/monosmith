@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/monosmith-app/monosmith/packages/plugin-sdk/containerengine"
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
 )
 
@@ -39,12 +40,13 @@ func Ships(workspaceRoot string, p protocol.Project) bool {
 	return err == nil
 }
 
-// BuildArgs are docker build's arguments for the project's Dockerfile,
+// BuildArgs are the container engine's build arguments (containerengine:
+// docker, podman, nerdctl or the one chosen) for the project's Dockerfile,
 // tagged with each tag. The context is the workspace (a Dockerfile copies
 // the app's build from dist/, or builds from the sources it needs), or the
 // directory [projects.<name>.docker] context names.
 func BuildArgs(p protocol.Project, tags ...string) []string {
-	argv := []string{"docker", "build", "-f", path.Join(p.Root, Dockerfile)}
+	argv := []string{containerengine.Current().Program, "build", "-f", path.Join(p.Root, Dockerfile)}
 	for _, t := range tags {
 		argv = append(argv, "-t", t)
 	}

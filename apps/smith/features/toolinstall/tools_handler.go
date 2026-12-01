@@ -10,6 +10,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/monosmith-app/monosmith/apps/smith/features/containerchoice"
 	"github.com/monosmith-app/monosmith/apps/smith/features/session"
 	"github.com/monosmith-app/monosmith/apps/smith/shared/commandflags"
 	"github.com/monosmith-app/monosmith/apps/smith/shared/problem"
@@ -72,7 +73,7 @@ folder to your user PATH, or to show the folder and change nothing.`,
 		},
 	}
 	cmd.Flags().BoolVar(&asJSON, "json", false, "print the tools and their state as JSON")
-	cmd.AddCommand(installCommand(version), useCommand())
+	cmd.AddCommand(installCommand(version), useCommand(), containerchoice.Command())
 	return cmd
 }
 
