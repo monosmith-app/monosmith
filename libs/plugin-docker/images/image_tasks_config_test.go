@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/monosmith-app/monosmith/packages/plugin-sdk/containerengine"
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
 )
 
@@ -94,4 +95,11 @@ func TestTheImageIsBuiltAfterTheAppIsPruned(t *testing.T) {
 	if got := strings.Join(res.Projects["api"].Tasks[TaskName].DependsOn, ","); got != "build,prune" {
 		t.Errorf("dependsOn %s", got)
 	}
+}
+
+// TestMain fixes the container engine to docker, so the build commands the
+// tests expect do not depend on what this machine has on PATH.
+func TestMain(m *testing.M) {
+	_ = os.Setenv(containerengine.EnvVar, "docker")
+	os.Exit(m.Run())
 }

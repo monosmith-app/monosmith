@@ -897,3 +897,35 @@ func TestEnterOnTheRemoteCacheOpensTheSetupNotATextField(t *testing.T) {
 		t.Fatalf("modal=%v results %+v", m.Modal(), results)
 	}
 }
+
+func TestTheMachineSectionChoosesTheContainerEngineOrTakesATypedOne(t *testing.T) {
+	var saved []string
+	b := sample().backend()
+	b.Engine = EnginePrefs{
+		Path:  "/home/me/.smith/machine.json",
+		Found: func(p string) string { return map[string]string{"podman": "/usr/bin/podman"}[p] },
+		Now:   func() string { return "container engine: podman (found)" },
+		Save:  func(e string) error { saved = append(saved, e); return nil },
+	}
+	m, cmd := New(b, nil).Open()
+	m, _ = settle(m, Result{Cmd: cmd})
+	m = m.Show(Machine)
+	out := text(m, 110, 30)
+	for _, want := range []string{"Container engine", "Find it", "docker", "not found on PATH", "found: /usr/bin/podman", "Other…", "machine.json"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("the Machine section lacks %q:\n%s", want, out)
+		}
+	}
+	m, _ = press(m, "down", "down", "enter") // podman
+	if len(saved) != 1 || saved[0] != "podman" {
+		t.Fatalf("saved %v", saved)
+	}
+	m, _ = press(m, "down", "down", "enter") // Other…
+	m, _ = press(m, "f", "i", "n", "c", "h", "enter")
+	if len(saved) != 2 || saved[1] != "finch" {
+		t.Fatalf("the typed program is saved: %v", saved)
+	}
+	if out := text(m, 110, 30); !strings.Contains(out, "finch") {
+		t.Fatalf("the Other row shows the typed program:\n%s", out)
+	}
+}

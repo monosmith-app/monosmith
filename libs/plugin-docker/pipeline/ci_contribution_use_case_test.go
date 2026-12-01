@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/monosmith-app/monosmith/packages/plugin-sdk/containerengine"
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
 )
 
@@ -162,5 +163,32 @@ func TestDoctorReportsAShortDescriptionOverTheLimit(t *testing.T) {
 	api.Description = strings.Repeat("a", 127)
 	if res := Doctor(ws, protocol.DoctorParams{Projects: []protocol.Project{api}}); len(res.Findings) != 1 {
 		t.Errorf("%+v", res)
+	}
+}
+
+func TestTheDoctorNamesAnotherEngineThatAnswers(t *testing.T) {
+	ws, api := shippingApp(t, nil)
+	t.Setenv(containerengine.EnvVar, "")
+	realProbe, realLook := probe, lookPath
+	defer func() { probe, lookPath = realProbe, realLook }()
+	lookPath = func(n string) (string, error) {
+		if n == "docker" || n == "podman" {
+			return n, nil
+		}
+		return "", errors.New("not found")
+	}
+	probe = func(_ string, argv []string) (string, error) {
+		if argv[0] == "podman" {
+			return "5.0", nil
+		}
+		return "", errors.New("no daemon")
+	}
+	f := Doctor(ws, protocol.DoctorParams{Projects: []protocol.Project{api}}).Findings[0]
+	if f.OK || !strings.Contains(f.Problem, "docker version could not reach a daemon") || !strings.Contains(f.Remedy, "smith tools engine podman") || !strings.Contains(f.Detail, "container engine: docker (found)") {
+		t.Fatalf("%+v", f)
+	}
+	t.Setenv(containerengine.EnvVar, "podman")
+	if f := Doctor(ws, protocol.DoctorParams{Projects: []protocol.Project{api}}).Findings[0]; !f.OK || f.Check != "Container engine podman is running" {
+		t.Fatalf("the chosen engine answers: %+v", f)
 	}
 }

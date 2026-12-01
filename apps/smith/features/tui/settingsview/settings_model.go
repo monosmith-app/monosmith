@@ -39,6 +39,8 @@ type Model struct {
 	confirm string
 	// savedTheme and savedIcons are the saved choice of the Style section.
 	savedTheme, savedIcons string
+	// savedEngine is the container engine saved for this machine, "" to find it.
+	savedEngine string
 	// upd is what the Update section shows.
 	upd     UpdateInfo
 	tipSeen bool
@@ -65,7 +67,7 @@ type Model struct {
 func New(b Backend, forms []Form) Model {
 	m := Model{
 		b: b, forms: forms, onItems: true,
-		savedTheme: normalise(b.Style.Theme), savedIcons: normalise(b.Style.Icons), tipSeen: b.TipSeen, upd: b.Update.Info,
+		savedTheme: normalise(b.Style.Theme), savedIcons: normalise(b.Style.Icons), savedEngine: b.Engine.Saved, tipSeen: b.TipSeen, upd: b.Update.Info,
 	}
 	for i := range m.scroll {
 		m.scroll[i] = &pane.Scroll{}
@@ -185,6 +187,8 @@ func (m Model) Handle(msg Msg) (Model, Result) {
 			return m, Result{Note: words.Say("settingsview.update.found", "latest", msg.Info.Latest), Checked: &checked}
 		}
 		return m, Result{Note: words.Say("settingsview.update.current", "version", msg.Info.Current), Checked: &checked}
+	case EngineSaved:
+		return m.engineSaved(msg)
 	case StyleSaved:
 		m.busy = ""
 		if msg.Err != nil {

@@ -42,13 +42,20 @@ type (
 		Choice       theme.Choice
 		Err          error
 	}
+	// EngineSaved says the container engine of this machine was kept (or why
+	// not); Engine is "" when smith finds it.
+	EngineSaved struct {
+		Engine string
+		Err    error
+	}
 )
 
 func (Loaded) settingsMsg()        {}
 func (ProjectLoaded) settingsMsg() {}
-func (Applied) settingsMsg()    {}
-func (Reviewed) settingsMsg()   {}
-func (StyleSaved) settingsMsg() {}
+func (Applied) settingsMsg()       {}
+func (Reviewed) settingsMsg()      {}
+func (StyleSaved) settingsMsg()    {}
+func (EngineSaved) settingsMsg()   {}
 
 func (UpdateChecked) settingsMsg() {}
 

@@ -147,6 +147,8 @@ func (m Model) activate() (Model, Result) {
 	case kindTheme:
 		m = m.begin(words.Say("settingsview.busy.style"), false)
 		return m, Result{Cmd: m.saveStyle(normalise(it.key), m.savedIcons)}
+	case kindEngine:
+		return m.chooseEngine(it.key)
 	case kindIcons:
 		m = m.begin(words.Say("settingsview.busy.style"), false)
 		return m, Result{Cmd: m.saveStyle(m.savedTheme, normalise(it.key))}

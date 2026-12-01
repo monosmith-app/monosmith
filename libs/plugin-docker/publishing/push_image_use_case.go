@@ -8,13 +8,16 @@ import (
 	"strings"
 
 	"github.com/monosmith-app/monosmith/libs/plugin-docker/images"
+	"github.com/monosmith-app/monosmith/packages/plugin-sdk/containerengine"
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/toolrun"
 )
 
-// Docker runs docker; tests replace it. stdin, when set, is the command's
+// Docker runs a docker command line with the chosen container engine
+// (containerengine); tests replace it. stdin, when set, is the command's
 // input (the registry password for docker login).
 var Docker = func(dir string, argv []string, stdin string) error {
+	argv = containerengine.Argv(argv)
 	if stdin == "" {
 		return toolrun.Run(dir, argv)
 	}
@@ -28,13 +31,13 @@ var Docker = func(dir string, argv []string, stdin string) error {
 // Inspect runs a docker command for its exit status only, so a manifest does
 // not fill the release log; tests replace it.
 var Inspect = func(dir string, argv []string) error {
-	_, err := toolrun.Output(dir, argv)
+	_, err := toolrun.Output(dir, containerengine.Argv(argv))
 	return err
 }
 
 // Output runs a docker command and returns what it printed; tests replace it.
 var Output = func(dir string, argv []string) (string, error) {
-	return toolrun.Output(dir, argv)
+	return toolrun.Output(dir, containerengine.Argv(argv))
 }
 
 // Publish builds a released app's image once, tagged with its version and
@@ -58,6 +61,7 @@ func Publish(workspaceRoot string, params protocol.PublishParams) (protocol.Publ
 	if !images.Ships(workspaceRoot, params.Project) {
 		return protocol.PublishResult{Skipped: "no Dockerfile"}, nil
 	}
+	_, _ = fmt.Fprintln(toolrun.Log, containerengine.Current().String())
 	t, err := images.TargetOf(params.Project, os.Getenv)
 	if err != nil {
 		return protocol.PublishResult{}, err

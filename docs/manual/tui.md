@@ -803,6 +803,13 @@ interface reads it when it starts; the command line does not use it. The variabl
 says so when one is set. `auto` means what smith did before: the terminal's background and
 `TERM` decide.
 
+**Machine.** The container engine this computer builds and pushes images with: `Find it` (the
+first of `docker`, `podman` and `nerdctl` on PATH), one of those three (each row says whether it is
+on PATH), or `Other…`, where you type the program or its path. `Enter` saves the choice in
+`machine.json` in the smith home, not in `smith.toml`, and the runs that follow use it at once. It
+is what [`smith tools engine`](tools.md#the-container-engine) sets; `SMITH_CONTAINER_ENGINE` still
+wins over it.
+
 **Workspace.** Every setting [`smith config list`](config-list.md) knows, grouped by the
 table of `smith.toml` it belongs to, as a table: Setting, Value, Default and Type (`switch`,
 `choice`, `ticks`, `list`, `number`, `text`). Under the box are `Writes smith.toml exactly as the

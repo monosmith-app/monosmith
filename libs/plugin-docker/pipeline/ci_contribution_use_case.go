@@ -2,11 +2,14 @@ package pipeline
 
 import (
 	"fmt"
+	"os"
+	"os/exec"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/monosmith-app/monosmith/libs/plugin-docker/images"
+	"github.com/monosmith-app/monosmith/packages/plugin-sdk/containerengine"
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/toolrun"
 )
@@ -94,17 +97,47 @@ var probe = func(dir string, argv []string) (string, error) {
 	return out, err
 }
 
-// Doctor checks that Docker answers when an app ships as an image, and that
+// lookPath finds a program on PATH; tests replace it.
+var lookPath = exec.LookPath
+
+// engineAnswers reports whether a container engine's daemon (or machine) answers.
+func engineAnswers(workspaceRoot, program string) bool {
+	_, err := probe(workspaceRoot, []string{program, "version", "--format", "{{.Server.Version}}"})
+	return err == nil
+}
+
+// engineFinding is the check that the chosen container engine answers. When it
+// does not, the remedy names another engine that does, or how to get one.
+func engineFinding(workspaceRoot string) protocol.Finding {
+	c := containerengine.Resolve(os.Getenv, lookPath)
+	f := protocol.Finding{Check: "Container engine " + c.Program + " is running", Area: "toolchain", OK: engineAnswers(workspaceRoot, c.Program)}
+	f.Detail = c.String()
+	if f.OK {
+		return f
+	}
+	f.Problem = c.Program + " version could not reach a daemon"
+	f.Detail = c.String() + ": " + f.Problem
+	for _, other := range containerengine.Known {
+		if other == c.Program {
+			continue
+		}
+		if _, err := lookPath(other); err == nil && engineAnswers(workspaceRoot, other) {
+			f.Remedy = other + " answers: use it with `smith tools engine " + other + "`, or start " + c.Program
+			return f
+		}
+	}
+	f.Remedy = "start " + c.Program + ", or install and start Docker, Podman or nerdctl and choose it with `smith tools engine`"
+	return f
+}
+
+// Doctor checks that the container engine answers when an app ships as an image, and that
 // each app's registry settings agree.
 func Doctor(workspaceRoot string, params protocol.DoctorParams) protocol.DoctorResult {
 	apps := shipping(workspaceRoot, params.Projects)
 	if len(apps) == 0 {
 		return protocol.DoctorResult{Findings: []protocol.Finding{}}
 	}
-	_, err := probe(workspaceRoot, []string{"docker", "version", "--format", "{{.Server.Version}}"})
-	findings := []protocol.Finding{
-		{Check: "Docker is running", Area: "toolchain", OK: err == nil, Problem: toolrun.ProblemUnless(err == nil, "docker version could not reach a daemon"), Detail: "docker version could not reach a daemon", Remedy: "install and start Docker (https://docs.docker.com/get-docker/)"},
-	}
+	findings := []protocol.Finding{engineFinding(workspaceRoot)}
 	for _, p := range apps {
 		if short, _ := p.Settings["docker"]["short_description"].(string); utf8.RuneCountInString(strings.Join(strings.Fields(short), " ")) > images.ShortDescriptionLimit {
 			findings = append(findings, protocol.Finding{

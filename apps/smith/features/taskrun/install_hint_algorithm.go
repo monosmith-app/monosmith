@@ -14,6 +14,10 @@ var installHints = map[string]string{
 	"docker": "https://docs.docker.com/get-docker", "cmake": "https://cmake.org/download",
 }
 
+// containerEngines are the programs smith can build images with
+// (containerengine.Known); a missing one names the others.
+var containerEngines = map[string]bool{"docker": true, "podman": true, "nerdctl": true}
+
 // MissingProgramMessage says a program is not on PATH and how to get it.
 //
 // Parameters: program is the missing program; installable reports whether
@@ -33,6 +37,9 @@ func MissingProgramMessage(program string, installable func(name string) bool) s
 		msg += " Run smith tools install " + base + " to choose how, then run the command again."
 	case hasPage:
 		msg += " smith cannot install it. Install it from " + url + ", then run the command again."
+	}
+	if containerEngines[base] {
+		msg += " Docker, Podman (https://podman.io) and nerdctl all build images: choose the one this machine has with smith tools engine."
 	}
 	return msg
 }

@@ -176,7 +176,7 @@ lists them all. The checks, grouped by who owns them:
 | Swift | `swift` is installed |
 | Objective-C | `pod` and `xcodebuild` are on PATH (macOS only; warnings elsewhere) |
 | AppleScript | `osacompile` is on PATH (macOS only; a warning elsewhere) |
-| Docker convention | Docker is running; image descriptions fit the registry's length limit |
+| Docker convention | the container engine (Docker, Podman or nerdctl) is running; image descriptions fit the registry's length limit |
 
 `smith doctor --fix` shows each fix first (diffs, the commands it runs, the
 questions it asks) and applies the safe ones once you confirm. `--only "<check>"`

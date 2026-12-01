@@ -30,6 +30,8 @@ const (
 	editSearch
 	// editRecipeName asks the name of the recipe written from the workspace.
 	editRecipeName
+	// editEngine asks the container engine program the person types.
+	editEngine
 )
 
 // editor is what fills the right pane while a value is being changed.
@@ -280,6 +282,20 @@ func (m Model) editorKey(msg tea.KeyMsg) (Model, Result) {
 			m.ed = nil
 			return m, Result{Search: true, Term: strings.TrimSpace(e.input.Value())}
 		}
+		e.input, _ = e.input.Update(msg)
+	case editEngine:
+		if name == "enter" {
+			typed := strings.TrimSpace(e.input.Value())
+			if typed == "" {
+				e.err = words.Say("settingsview.engine.empty")
+				m.ed = &e
+				return m, Result{}
+			}
+			m.ed = nil
+			m = m.begin(words.Say("settingsview.busy.engine"), false)
+			return m, Result{Cmd: m.saveEngine(typed)}
+		}
+		e.err = ""
 		e.input, _ = e.input.Update(msg)
 	case editText, editInstall:
 		if e.finder != nil {
