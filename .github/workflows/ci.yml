@@ -103,10 +103,20 @@ jobs:
       - name: Audit
         run: smith ci audit
         env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_ENDPOINT_URL_S3: ${{ secrets.AWS_ENDPOINT_URL_S3 }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          SMITH_CACHE_KEY: ${{ secrets.SMITH_CACHE_KEY }}
           SMITH_SIGNING_KEY: ${{ secrets.SMITH_SIGNING_KEY }}
       - name: Verify
         run: smith ci verify
         env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_ENDPOINT_URL_S3: ${{ secrets.AWS_ENDPOINT_URL_S3 }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          SMITH_CACHE_KEY: ${{ secrets.SMITH_CACHE_KEY }}
           SMITH_SIGNING_KEY: ${{ secrets.SMITH_SIGNING_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
       # smith:slot after-verify
@@ -116,6 +126,8 @@ jobs:
         run: |
           smith doctor --strict
           smith ci generate --check
+        env:
+          SMITH_CACHE_KEY: ${{ secrets.SMITH_CACHE_KEY }}
       # smith:slot-end after-verify
       - name: Release preview
         if: github.event_name == 'pull_request'
@@ -126,6 +138,11 @@ jobs:
         if: github.event_name == 'push' && github.ref_name == 'main'
         run: smith ci pack
         env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_ENDPOINT_URL_S3: ${{ secrets.AWS_ENDPOINT_URL_S3 }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          SMITH_CACHE_KEY: ${{ secrets.SMITH_CACHE_KEY }}
           SMITH_SIGNING_KEY: ${{ secrets.SMITH_SIGNING_KEY }}
       - name: Keep the packed apps (dist/drop as artifact drop)
         uses: actions/upload-artifact@v7
@@ -152,10 +169,15 @@ jobs:
         if: github.event_name == 'push' && github.ref_name == 'main'
         run: smith ci release
         env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_ENDPOINT_URL_S3: ${{ secrets.AWS_ENDPOINT_URL_S3 }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
           PYPI_TOKEN: ${{ secrets.PYPI_TOKEN }}
+          SMITH_CACHE_KEY: ${{ secrets.SMITH_CACHE_KEY }}
           SMITH_SIGNING_KEY: ${{ secrets.SMITH_SIGNING_KEY }}
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
           VSCE_AZURE_CREDENTIAL: "true"

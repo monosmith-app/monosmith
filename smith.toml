@@ -140,3 +140,6 @@ inputs = [
   "{workspaceRoot}/packages/plugin-sdk-ts/src/**",
   "{workspaceRoot}/packages/plugin-sdk-py/src/**",
 ]
+
+[cache]
+remote = "s3://smith-cache/monosmith"
