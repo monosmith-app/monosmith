@@ -29,8 +29,11 @@ type Stamp struct {
 // Parameters: ctx bounds the plugin calls; s is the open session; plan is the
 // release plan (see PlanFor); projects are the project names to stamp; out
 // receives a line when a file cannot be put back.
-// Returns: the projects stamped, in plan order; a function that puts every
-// stamped file back as it was (call it also after a failure; it is safe to
+// Returns: the projects stamped, in plan order; a function that puts the
+// working tree back as it was before the stamp: every tracked file that was
+// clean returns to its committed content (a stamped manifest, and a lock file
+// the build rewrote, such as Cargo.lock), and every file with uncommitted
+// changes keeps exactly those changes (call it also after a failure; it is safe to
 // call when nothing was stamped); and an error when a version could not be
 // written, in which case the files already stamped are put back first.
 func StampPlanned(ctx context.Context, s *session.Session, plan Plan, projects []string, out io.Writer) ([]Stamp, func(), error) {
@@ -42,23 +45,24 @@ func StampPlanned(ctx context.Context, s *session.Session, plan Plan, projects [
 	if err != nil {
 		return nil, func() {}, err
 	}
-	var stamps []Stamp
-	var restores []func()
-	restore := func() {
-		for i := len(restores) - 1; i >= 0; i-- {
-			restores[i]()
-		}
+	// The tree is put back from a snapshot, not by a checkout of the stamped
+	// files: a checkout would drop the person's uncommitted edits to a
+	// manifest, and would leave files the build rewrote (Cargo.lock).
+	snap, err := snapshotWorktree(s.Git)
+	if err != nil {
+		return nil, func() {}, err
 	}
+	var stamps []Stamp
+	restore := func() { snap.restore(func(format string, args ...any) { fmt.Fprintf(out, format+"\n", args...) }) }
 	for _, item := range items {
 		p := s.Graph.Get(item.Project)
 		say := func(format string, args ...any) { fmt.Fprintf(out, item.Project+": "+format+"\n", args...) }
 		var res ReportResult
-		files, undo, err := stampVersion(ctx, s, p, item, versions, Options{Out: out}, &res, say)
+		files, _, err := stampVersion(ctx, s, p, item, versions, Options{Out: out}, &res, say)
 		if err != nil {
 			restore()
 			return nil, func() {}, fmt.Errorf("%s: %w", item.Project, err)
 		}
-		restores = append(restores, undo)
 		if len(files) > 0 {
 			stamps = append(stamps, Stamp{Project: item.Project, Was: p.Version, Version: item.Next, Files: files})
 		}
