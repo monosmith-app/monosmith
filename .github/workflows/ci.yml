@@ -88,6 +88,12 @@ jobs:
         run: |
           npm install --global --registry https://registry.npmjs.org/ monosmith
           smith --version
+      - name: Give smith the GitHub Actions cache
+        uses: actions/github-script@v9
+        with:
+          script: |
+            core.exportVariable('ACTIONS_RESULTS_URL', process.env.ACTIONS_RESULTS_URL)
+            core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env.ACTIONS_RUNTIME_TOKEN)
       # smith:slot before-setup
       # This repository is smith: every step below runs the smith built from this commit.
       - name: Build smith from this commit
@@ -103,10 +109,12 @@ jobs:
       - name: Audit
         run: smith ci audit
         env:
+          SMITH_CACHE_KEY: ${{ secrets.SMITH_CACHE_KEY }}
           SMITH_SIGNING_KEY: ${{ secrets.SMITH_SIGNING_KEY }}
       - name: Verify
         run: smith ci verify
         env:
+          SMITH_CACHE_KEY: ${{ secrets.SMITH_CACHE_KEY }}
           SMITH_SIGNING_KEY: ${{ secrets.SMITH_SIGNING_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
       # smith:slot after-verify
@@ -126,6 +134,7 @@ jobs:
         if: github.event_name == 'push' && github.ref_name == 'main'
         run: smith ci pack
         env:
+          SMITH_CACHE_KEY: ${{ secrets.SMITH_CACHE_KEY }}
           SMITH_SIGNING_KEY: ${{ secrets.SMITH_SIGNING_KEY }}
       - name: Keep the packed apps (dist/drop as artifact drop)
         uses: actions/upload-artifact@v7
@@ -156,6 +165,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
           PYPI_TOKEN: ${{ secrets.PYPI_TOKEN }}
+          SMITH_CACHE_KEY: ${{ secrets.SMITH_CACHE_KEY }}
           SMITH_SIGNING_KEY: ${{ secrets.SMITH_SIGNING_KEY }}
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
           VSCE_AZURE_CREDENTIAL: "true"
