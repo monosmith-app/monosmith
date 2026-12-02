@@ -523,3 +523,27 @@ func TestTheNativeJobSignsInToNuGetOnlyWhenItPublishes(t *testing.T) {
 		t.Errorf("a native job that publishes must sign in and read the key too:\n%s", gh)
 	}
 }
+
+// The GitHub Actions cache needs the job's cache service address and token,
+// which GitHub gives only to actions: every job that installs smith exports
+// them after the install, before smith runs a task.
+func TestTheGitHubActionsCacheHandsEachJobTheCacheService(t *testing.T) {
+	m := cacheModel("gha://", true)
+	m.GitHubActionsCache = true
+	out := RenderGitHub(m)
+	step := "      - name: Give smith the GitHub Actions cache\n        uses: actions/github-script@v9\n"
+	if got, installs := strings.Count(out, step), strings.Count(out, "- name: Install smith"); got == 0 || got != installs {
+		t.Fatalf("%d cache steps for %d smith installs:\n%s", got, installs, out)
+	}
+	for _, v := range []string{"core.exportVariable('ACTIONS_RESULTS_URL', process.env.ACTIONS_RESULTS_URL)", "core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env.ACTIONS_RUNTIME_TOKEN)"} {
+		if !strings.Contains(out, v) {
+			t.Errorf("the step lacks %s", v)
+		}
+	}
+	if strings.Index(out, step) > strings.Index(out, "run: smith ci setup") {
+		t.Error("the cache service must be handed over before smith runs")
+	}
+	if strings.Contains(RenderGitHub(cacheModel("s3://acme/smith", true)), "github-script") {
+		t.Error("another remote gets no cache step")
+	}
+}

@@ -166,6 +166,8 @@ var azureEndpoint = func(account string) string { return "https://" + account + 
 //	                    an S3-compatible store, addressed path-style)
 //	azblob://account/container/prefix
 //	                    Azure Blob, authorised by AZURE_STORAGE_SAS_TOKEN
+//	gha://prefix        the GitHub Actions cache of the repository, inside a
+//	                    job only (ErrOutsideActions elsewhere)
 func Open(remote string) (ObjectStore, error) {
 	u, err := url.Parse(remote)
 	if err != nil {
@@ -205,6 +207,8 @@ func Open(remote string) (ObjectStore, error) {
 		}, list: func(s httpStore, p string, visit func(string) error) error {
 			return listS3(s, base, prefix, p, visit)
 		}}, nil
+	case "gha":
+		return openGHA(u, client)
 	case "azblob":
 		sas := strings.TrimPrefix(os.Getenv("AZURE_STORAGE_SAS_TOKEN"), "?")
 		if sas == "" {
@@ -220,5 +224,5 @@ func Open(remote string) (ObjectStore, error) {
 			return listAzure(s, base, prefix, sas, p, visit)
 		}}, nil
 	}
-	return nil, fmt.Errorf("[cache] remote %q: use https://, s3:// or azblob://", remote)
+	return nil, fmt.Errorf("[cache] remote %q: use https://, s3://, azblob:// or gha://", remote)
 }

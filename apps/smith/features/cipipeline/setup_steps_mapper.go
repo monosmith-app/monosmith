@@ -43,6 +43,28 @@ func AzureSetup(m Model) string {
 // SmithInstallFor). bash makes the script step portable to the Windows
 // runners of the native job; the registry step is always bash.
 func githubInstallSmith(m Model, bash bool) string {
+	return githubInstallSmithOnly(m, bash) + githubActionsCacheStep(m)
+}
+
+// githubActionsCacheStep hands smith the address and token of the GitHub
+// Actions cache service when the remote cache is gha://. GitHub gives them to
+// actions only, not to run steps, so a script action exports them to the
+// steps after it.
+func githubActionsCacheStep(m Model) string {
+	if !m.GitHubActionsCache {
+		return ""
+	}
+	return `      - name: Give smith the GitHub Actions cache
+        uses: actions/github-script@v9
+        with:
+          script: |
+            core.exportVariable('ACTIONS_RESULTS_URL', process.env.ACTIONS_RESULTS_URL)
+            core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env.ACTIONS_RUNTIME_TOKEN)
+`
+}
+
+// githubInstallSmithOnly is the install step alone.
+func githubInstallSmithOnly(m Model, bash bool) string {
 	i := SmithInstallFor(m)
 	if !i.Script {
 		command := i.HostedCommand()

@@ -147,7 +147,7 @@ propagation_wait = "15m"              # the longest to wait for the platform pac
 [cache]
 dir = ".smith/cache"                   # workspace-relative, or absolute
 max_size_mb = 2048                     # keep the local cache under this size in MB; 0 = no limit ("The cache size limit")
-remote = "s3://acme-smith-cache/main"  # a shared remote cache: https://, s3://, azblob:// (docs/reference/tasks-and-cache.md)
+remote = "s3://acme-smith-cache/main"  # a shared remote cache: https://, s3://, azblob://, gha:// (docs/reference/tasks-and-cache.md)
 remote_read_only = false               # read the remote without writing to it
 
 [agent]

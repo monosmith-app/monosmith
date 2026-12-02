@@ -388,6 +388,7 @@ off: nothing is shared unsigned.
 | any server taking PUT, GET and HEAD | `https://host/path` | `SMITH_CACHE_TOKEN`, sent as a bearer token, when set |
 | S3 | `s3://bucket/prefix` | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, `AWS_REGION`; `AWS_ENDPOINT_URL_S3` for an S3-compatible store |
 | Azure Blob | `azblob://account/container/prefix` | `AZURE_STORAGE_SAS_TOKEN` |
+| GitHub Actions cache | `gha://prefix` | none: each job hands smith the job's cache token (see below) |
 
 The generated pipelines pass the key and the backend's credentials to the steps
 that run tasks, and keep the cache read-only in pull requests; see
@@ -409,6 +410,28 @@ and keep these as secrets: `SMITH_CACHE_KEY`, `AWS_ACCESS_KEY_ID` and
 `AWS_ENDPOINT_URL_S3=https://<account id>.r2.cloudflarestorage.com`. Use one
 prefix per project in a shared bucket (`shop`, `blog`). Check the current free
 allowance on Cloudflare's pricing page before you rely on it.
+
+**Example: the GitHub Actions cache.** Every GitHub repository has a cache its
+Actions jobs share, free up to 10 GB, with nothing to create. Set:
+
+```toml
+[cache]
+remote = "gha://"
+```
+
+and keep `SMITH_CACHE_KEY` as a repository secret (`smith cache key` makes it and
+sets it with `gh secret set`). GitHub gives the cache service's address and
+token to actions only, not to `run:` steps, so the generated workflow adds an
+`actions/github-script` step after each smith install that exports
+`ACTIONS_RESULTS_URL` and `ACTIONS_RUNTIME_TOKEN`; a hand-written workflow needs
+the same step. Pull requests read what `main` stored and write nothing.
+
+Its limits come from GitHub: only Actions jobs reach it, so a developer's
+machine uses its local cache (smith says nothing about the remote there); an
+entry unused for 7 days is removed, and the oldest go when the repository passes
+its limit; smith cannot list or delete entries, so `smith cache clear --remote`
+does not apply (remove them under Actions › Caches, or with `gh cache delete`).
+The prefix (`gha://shop`) keeps two workspaces of one repository apart.
 
 `SMITH_CACHE_REMOTE` and `SMITH_CACHE_READ_ONLY=1` override the settings for
 one machine. The remote holds results only: which run was last (for

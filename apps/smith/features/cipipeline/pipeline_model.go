@@ -62,6 +62,10 @@ type Model struct {
 	Deployments bool
 	// AttestOptional makes the attestation step continue on error, from [ci] attest.
 	AttestOptional bool
+	// GitHubActionsCache is true when the remote cache is the repository's
+	// GitHub Actions cache (gha://): each GitHub job hands smith the job's
+	// cache service address and token, which only actions see.
+	GitHubActionsCache bool
 	// ArtifactsOptional makes the artifact upload steps continue on error, from
 	// [ci] artifacts = "optional".
 	ArtifactsOptional bool
