@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/monosmith-app/monosmith/apps/smith/features/pluginhost"
 	"github.com/monosmith-app/monosmith/apps/smith/features/plugintrust"
@@ -134,6 +135,11 @@ func (s *Session) Storage() (taskcache.Storage, error) {
 		remote = env
 	}
 	if remote == "" {
+		return local, nil
+	}
+	if strings.HasPrefix(remote, "gha://") && !remotecache.InActions(os.Getenv) {
+		// The GitHub Actions cache is reached from its jobs only: elsewhere
+		// (a developer's machine) the local cache is the whole cache.
 		return local, nil
 	}
 	warn := func(msg string) { fmt.Fprintln(os.Stderr, "smith: "+msg) }

@@ -150,7 +150,7 @@ func TestTieredSurvivesAnUnreachableRemote(t *testing.T) {
 func TestOpenRefusesWhatItCannotUse(t *testing.T) {
 	t.Setenv("AWS_ACCESS_KEY_ID", "")
 	t.Setenv("AZURE_STORAGE_SAS_TOKEN", "")
-	for remote, want := range map[string]string{"s3://bucket/p": "AWS_ACCESS_KEY_ID", "azblob://acct/c": "AZURE_STORAGE_SAS_TOKEN", "ftp://x": "https://, s3:// or azblob://"} {
+	for remote, want := range map[string]string{"s3://bucket/p": "AWS_ACCESS_KEY_ID", "azblob://acct/c": "AZURE_STORAGE_SAS_TOKEN", "ftp://x": "https://, s3://, azblob:// or gha://"} {
 		if _, err := Open(remote); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v", remote, err)
 		}

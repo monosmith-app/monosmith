@@ -118,6 +118,7 @@ func collect(s *session.Session, assets bool) (Contributions, error) {
 // Rendered maps each configured provider's file to its content.
 func Rendered(cfg workspace.Config, m Model) map[string]string {
 	m.Branches = cfg.CI.Branches
+	m.GitHubActionsCache = strings.HasPrefix(cfg.Cache.Remote, "gha://")
 	m.Attest = m.Attest && cfg.CI.Attest != "off"
 	m.AttestOptional = cfg.CI.Attest == "optional"
 	m.ArtifactsOptional, m.ArtifactRetentionDays = cfg.CI.Artifacts == "optional", cfg.CI.ArtifactRetentionDays
