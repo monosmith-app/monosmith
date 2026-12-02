@@ -37,6 +37,28 @@ plan says so in a note. `--hold <project>` for a project that is not in the plan
 `note: <project> is not in this plan, so there is nothing to hold back`; for a name smith does not know it
 refuses, suggests the closest names and lists what the plan releases.
 
+### Merge methods: merge commits, rebase or squash
+
+smith reads the type from the commit's subject only, and a `BREAKING CHANGE:` (or
+`BREAKING-CHANGE:`) footer from anywhere in its body. It gives a commit to every
+project whose files it changed, by path, not by the scope in the subject.
+
+- **Merge commits or rebase** (recommended when the branch's commits are
+  conventional): each commit is judged on its own, for the projects it touched,
+  so every project gets the bump its own changes ask for and the release notes
+  list each change.
+- **Squash**: the squash commit's subject decides for every project the pull
+  request touched. Set GitHub's squash title to the pull request title, and keep
+  that title conventional: GitHub's default subject, `Merge pull request #N`,
+  releases nothing. Set the squash message to the pull request body (or blank),
+  not to the branch's commit messages: there, a `BREAKING CHANGE:` footer from
+  any branch commit makes a major bump, even when a later commit undid it. The
+  `* feat: ...` lines GitHub lists in that body are ignored, so a `feat` inside a
+  `fix:` pull request is released as a patch.
+
+When a squash merge released nothing, a later commit with a releasing type that
+touches the same project releases it, or see the next section.
+
 ### A release without a releasing commit
 
 Sometimes a package must be released again with no change in it: a registry problem, or a range
