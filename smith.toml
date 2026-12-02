@@ -142,4 +142,4 @@ inputs = [
 ]
 
 [cache]
-remote = "gha://"
+remote = "s3://smith-cache/monosmith"
