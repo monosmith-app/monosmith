@@ -26,7 +26,7 @@ func JestOptions() map[string]any {
 		"transform": map[string]any{`^.+\.ts$`: []any{"ts-jest", map[string]any{
 			"tsconfig": map[string]any{
 				"isolatedModules": false, "module": "commonjs", "moduleResolution": "bundler",
-				"resolveJsonModule": true, "verbatimModuleSyntax": false,
+				"noEmitOnError": false, "resolveJsonModule": true, "verbatimModuleSyntax": false,
 			},
 			"diagnostics": map[string]any{"ignoreCodes": []any{float64(2823)}},
 		}}},

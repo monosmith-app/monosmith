@@ -111,8 +111,10 @@ module.exports = ` + string(body[:len(body)-2]) + `,
 // resolveJsonModule lets a test import a JSON file, and TS2823 is ignored: the
 // typecheck (nodenext) requires `with { type: 'json' }` on such an import, and
 // CommonJS, which Jest runs, rejects the attribute but compiles it to require.
+// noEmitOnError is off: ts-jest must emit to run a test (a setup file outside
+// src is an error of the project's rootDir), and the typecheck reports errors.
 func tsJest(aliases modulealiases.Aliases) (devDependencies map[string]string, transform []any) {
-	compiler := map[string]any{"module": "commonjs", "moduleResolution": "bundler", "verbatimModuleSyntax": false, "isolatedModules": false, "resolveJsonModule": true}
+	compiler := map[string]any{"module": "commonjs", "moduleResolution": "bundler", "verbatimModuleSyntax": false, "isolatedModules": false, "resolveJsonModule": true, "noEmitOnError": false}
 	if paths := aliases.CompilerPaths(); paths != nil {
 		compiler["paths"] = paths
 	}

@@ -168,7 +168,7 @@ func TestTsJestTypeChecksWithTheProjectTsconfig(t *testing.T) {
 		switch option {
 		// resolveJsonModule: nodenext implies it, and the commonjs that Jest
 		// runs does not, so a test that imports a JSON file needs it inline.
-		case "module", "moduleResolution", "verbatimModuleSyntax", "isolatedModules", "resolveJsonModule":
+		case "module", "moduleResolution", "verbatimModuleSyntax", "isolatedModules", "resolveJsonModule", "noEmitOnError":
 		default:
 			t.Errorf("%s is set inline: the project's tsconfig sets it, so the tests compile as the code does", option)
 		}
