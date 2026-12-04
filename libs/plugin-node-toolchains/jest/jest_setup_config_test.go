@@ -4,9 +4,11 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
+	"github.com/monosmith-app/monosmith/libs/plugin-node/defaultconfig"
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/serve"
 )
@@ -184,5 +186,31 @@ func TestJestFileConfigWithTsJestIsPlainExports(t *testing.T) {
 	}
 	if config := read(t, ws, "packages/dep/jest.config.cts"); !strings.HasPrefix(config, "module.exports = {") || !strings.Contains(config, `"ts-jest"`) {
 		t.Errorf("jest.config.cts:\n%s", config)
+	}
+}
+
+// The doctor's move to the default config writes the Jest settings a new
+// project gets: the two must not drift apart.
+func TestTheDefaultJestSettingsAreWhatTheDoctorMoveWrites(t *testing.T) {
+	ws := t.TempDir()
+	write(t, ws, "package.json", `{"name": "acme"}`)
+	write(t, ws, "packages/kit/package.json", `{"name": "@acme/kit"}`)
+	c := New("1.0.0")
+	_, _ = c.Describe(protocol.InitializeParams{WorkspaceRoot: ws})
+	if _, err := c.Generate(protocol.GenerateParams{Name: "kit", Directory: "packages/kit"}); err != nil {
+		t.Fatal(err)
+	}
+	var project struct {
+		Jest any `json:"jest"`
+	}
+	if err := json.Unmarshal([]byte(read(t, ws, "packages/kit/package.json")), &project); err != nil {
+		t.Fatal(err)
+	}
+	want, _ := json.Marshal(defaultconfig.JestOptions())
+	var expected any
+	_ = json.Unmarshal(want, &expected)
+	if !reflect.DeepEqual(project.Jest, expected) {
+		got, _ := json.Marshal(project.Jest)
+		t.Fatalf("a new project's Jest settings differ from the doctor move's:\n got  %s\n want %s", got, want)
 	}
 }
