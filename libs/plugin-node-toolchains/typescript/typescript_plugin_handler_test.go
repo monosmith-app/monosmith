@@ -184,14 +184,14 @@ func TestTypeScriptPackageFollowsSiblingsThatBuildIntoTheirOwnDist(t *testing.T)
 		"build.tool": "esbuild", "exports.target": "dist", "build.output": "project", "exports.map": "map",
 	})
 	for _, want := range []string{
-		`--outdir=dist &&`, `--declarationDir dist"`, `"main": "./dist/index.js"`,
+		`--outdir=dist &&`, `--outDir dist"`, `"main": "./dist/index.js"`,
 		`"import": "./dist/index.js"`, `"files": ["dist"]`, `"./package.json": "./package.json"`,
 	} {
 		if !strings.Contains(manifest, want) {
 			t.Errorf("package.json lacks %s:\n%s", want, manifest)
 		}
 	}
-	if strings.Contains(manifest, "../../dist") || strings.Contains(manifest, "--outDir") {
+	if strings.Contains(manifest, "../../dist") || strings.Contains(manifest, "--outDir ../") {
 		t.Errorf("the build leaves the project folder:\n%s", manifest)
 	}
 }

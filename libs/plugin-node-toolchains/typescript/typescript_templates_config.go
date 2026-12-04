@@ -169,8 +169,12 @@ const entryPoints = `[[if $dist]]  "main": "` + buildRef + `/index.js",
 const typecheckProject = `[[if eq .BuildConfig "tsconfig.lib.json"]]tsconfig.lib.json[[else]]tsconfig.json[[end]]`
 
 // libraryBuild is the build script of a lib or package: tsc, or esbuild for the
-// code and tsc for the declarations.
-const libraryBuild = `[[if $esbuild]]esbuild src/index.ts --bundle --packages=external --platform=node --format=esm --outdir=[[.Build]] && tsc -p [[.BuildConfig]] --declaration --emitDeclarationOnly [[if .BuildLocal]]--declarationDir[[else]]--outDir[[end]] [[.Build]][[else]]tsc -p [[.BuildConfig]][[if $dist]] --declaration[[end]] --outDir [[.Build]][[end]]`
+// code and tsc for the declarations. The declarations use --outDir, not
+// --declarationDir: with a composite or incremental base, tsc then writes its
+// .tsbuildinfo into the build folder too, so smith clears both before a build.
+// A .tsbuildinfo left beside the tsconfig made tsc think dist was up to date
+// and write no .d.ts at all.
+const libraryBuild = `[[if $esbuild]]esbuild src/index.ts --bundle --packages=external --platform=node --format=esm --outdir=[[.Build]] && tsc -p [[.BuildConfig]] --declaration --emitDeclarationOnly --outDir [[.Build]][[else]]tsc -p [[.BuildConfig]][[if $dist]] --declaration[[end]] --outDir [[.Build]][[end]]`
 
 var appTemplates = map[string]string{
 	"[[.Dir]]/package.json": shapeVars + `{
