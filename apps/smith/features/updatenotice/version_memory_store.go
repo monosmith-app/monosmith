@@ -57,3 +57,11 @@ func update(home string, change func(*memory)) {
 	}
 	_ = os.WriteFile(filepath.Join(home, memoryFile), append(raw, '\n'), 0o644)
 }
+
+// Updated remembers that smith update installed version, so the next run does
+// not announce "smith updated" for an update the person just watched happen.
+//
+// Parameters: home is the smith home; version is the smith just installed.
+func Updated(home, version string) {
+	update(home, func(m *memory) { m.LastVersion = version })
+}
