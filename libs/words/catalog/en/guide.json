@@ -32,6 +32,8 @@
   "guide.match_option.try_examples": " Try a language or a framework, such as {examples}.",
   "guide.match_option.try_language": " Try a language name.",
   "guide.project_name.example": "use lowercase words joined by dashes, like {example}",
+  "guide.project_name.example_dots": "use lowercase words joined by dashes or dots, like {example} or ms.teams.bot",
+  "guide.project_name.no_dots": "a {language} project name cannot have dots (it is also an import or package name): use {example}",
   "guide.project_name.rule": "A name is lowercase letters and digits, with words joined by single dashes, and it starts with a letter: it becomes a folder, a package name and an import name.",
   "guide.toggle_exclusive.replaces": "{value} replaces {dropped}: only one {group} fits a project. Untick {value} to get it back.",
   "guide.toggle_exclusive.and": " and ",

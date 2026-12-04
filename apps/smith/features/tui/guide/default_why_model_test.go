@@ -19,7 +19,7 @@ func TestTheLanguageQuestionSaysWhyItStartsOnItsDefault(t *testing.T) {
 
 func TestABadNameIsToldOnceNotTwice(t *testing.T) {
 	m := keys(menu(), "down", "enter", "down", "down", "enter", "enter", "B", "a", "d", "enter")
-	if n := strings.Count(m.View(), "lowercase words joined by dashes, like"); n != 1 {
+	if n := strings.Count(m.View(), "use lowercase words joined by"); n != 1 {
 		t.Fatalf("the hint appears %d times:\n%s", n, m.View())
 	}
 }

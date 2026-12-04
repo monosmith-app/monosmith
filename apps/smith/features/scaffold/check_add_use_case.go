@@ -24,7 +24,7 @@ func CheckAdd(s *session.Session, opts AddOptions) error {
 	default:
 		return fmt.Errorf("kind %q is not app, lib or package. To add a package (a dependency) to a project, use: smith install -p <project> <package>", opts.Kind)
 	}
-	if err := ValidateName(opts.Kind, opts.Name); err != nil {
+	if err := ValidateShape(opts.Kind, opts.Name); err != nil {
 		return err
 	}
 	if p := s.Graph.Get(opts.Name); p != nil {
