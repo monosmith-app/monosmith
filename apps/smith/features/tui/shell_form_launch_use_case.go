@@ -30,10 +30,15 @@ func (s *Shell) openFormFor(id string, answers map[string][]string) tea.Cmd {
 }
 
 // doctorExtras are the checks the Doctor tab lists after the findings because
-// doctor does not run them: smith verify, as CI runs it, and the vertical-slice
-// layout, when a project can run it.
+// doctor does not run them: smith preflight (the CI gates before a push),
+// smith verify, as CI runs it, and the vertical-slice layout, when a project
+// can run it.
 func (s Shell) doctorExtras() []doctorview.Extra {
 	extras := []doctorview.Extra{{
+		Title: words.Say("doctor.extra.preflight"),
+		Hint:  words.Say("doctor.extra.preflight.hint"),
+		Run:   []string{"preflight"},
+	}, {
 		Title: words.Say("doctor.extra.verify"),
 		Hint:  words.Say("doctor.extra.verify.hint"),
 		Run:   []string{"verify"},

@@ -7,7 +7,8 @@ changed. It is the verify phase of the generated pipelines, the same as
 
 ## When to use it
 
-- Before you push, to find what CI would find.
+- While you work, to find what CI would find. Before you push, run
+  [`smith preflight`](preflight.md): it adds the dependency audit and the release preview.
 - When a run passed on your machine and failed in CI: repeat it with `--no-cache`. A clean
   CI agent has no cache, and your machine replays a result when its inputs did not change.
 

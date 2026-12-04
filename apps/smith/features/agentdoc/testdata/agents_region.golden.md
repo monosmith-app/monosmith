@@ -39,10 +39,10 @@ smith test
 smith build
 smith doctor
 smith derive --check
-smith ci verify
+smith preflight
 ```
 
-`smith ci verify` is the same check as CI. A change is done when it passes.
+`smith preflight` runs the CI gates in CI's order (audit, verify, release preview). A change is done when it passes.
 Commits use Conventional Commits: a merge to `main` releases what they describe.
 
 ## Derived files: do not edit by hand

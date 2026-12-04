@@ -94,8 +94,8 @@ func done(f Facts) string {
 	if f.Derive {
 		b.WriteString("smith derive --check\n")
 	}
-	b.WriteString("smith ci verify\n```\n\n")
-	b.WriteString("`smith ci verify` is the same check as CI. A change is done when it passes.\n")
+	b.WriteString("smith preflight\n```\n\n")
+	b.WriteString("`smith preflight` runs the CI gates in CI's order (audit, verify, release preview). A change is done when it passes.\n")
 	if f.Branch != "" {
 		fmt.Fprintf(&b, "Commits use Conventional Commits: a merge to `%s` releases what they describe.\n", f.Branch)
 	}

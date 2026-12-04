@@ -136,7 +136,8 @@ These came from real sessions, recorded on
   smith regenerates files from old templates and downgrades them.
 - **A dependency belongs to a project, never the root.** In a converted Node project, install
   with `smith i`, which uses npm.
-- **Run the project's own tasks and `smith slices check` before pushing.** CI runs them.
+- **Run `smith preflight` before pushing.** It runs the CI gates in CI's order (audit, verify,
+  release preview) and stops at the first failure. `smith verify` alone skips the audit.
 - **Errors come as the `problem` shape.** `× problem`, then one `→ way out` per line. The
   agent reports it and follows a `→` line.
 - **Releases come from conventional commits.** `version(<project>)[x.y.z]: message` forces a
