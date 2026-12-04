@@ -46,6 +46,7 @@ var catalog = []Action{
 	{Command: []string{"run"}, Safety: Reads, Variants: []Variant{{When: []string{"--fix"}, Safety: Changes}}},
 	{Command: []string{"build"}, Safety: Reads, NotInMCP: byTaskName, NotInServe: runByName},
 	{Command: []string{"verify"}, Safety: Reads, NotInMCP: noToolYet, NotInServe: noMethodYet},
+	{Command: []string{"preflight"}, Safety: Reads, NotInMCP: noToolYet, NotInServe: noMethodYet},
 	{Command: []string{"test"}, Safety: Reads, NotInMCP: byTaskName, NotInServe: runByName},
 	{Command: []string{"lint"}, Safety: Reads, Variants: []Variant{{When: []string{"--fix"}, Safety: Changes}}, NotInMCP: byTaskName, NotInServe: runByName},
 	{Command: []string{"typecheck"}, Safety: Reads, NotInMCP: byTaskName, NotInServe: runByName},

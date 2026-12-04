@@ -395,6 +395,22 @@ Usage: `smith run <task>... [flags]`
 
 <!-- smith:end run -->
 
+### smith preflight
+
+[Manual page](../manual/preflight.md)
+
+<!-- smith:begin preflight -->
+Run the CI gates before you push: audit, verify and the release preview
+
+Usage: `smith preflight [flags]`
+
+| Flag | Meaning | Default |
+|---|---|---|
+| `--no-cache` | run every verify task even if a cached result exists, as a clean CI agent does | off |
+| `--setup` | run smith ci setup first, as a clean CI agent does | off |
+
+<!-- smith:end preflight -->
+
 ### smith verify
 
 [Manual page](../manual/verify.md)
@@ -607,7 +623,7 @@ Usage: `smith dev [projects...] [flags]`
 [Manual page](../manual/install.md)
 
 <!-- smith:begin install -->
-Add a package to a project (-p), or with none install everything the workspace declares (up updates, sync aligns versions)
+Add a package to the project you are in (or -p), or with none install everything the workspace declares (up updates, sync aligns versions)
 
 Usage: `smith install [packages...] [flags]`
 
@@ -976,8 +992,8 @@ Usage: `smith tools <command> [flags]`
 
 | Subcommand | Meaning |
 |---|---|
-| `smith tools install` | Install the programs the workspace needs, asking how for each |
 | `smith tools engine` | Show the container engine and choose the one this machine uses (docker, podman, nerdctl) |
+| `smith tools install` | Install the programs the workspace needs, asking how for each |
 | `smith tools use` | Let smith use a tool from the folder winget put it in, without a change to PATH |
 
 | Flag | Meaning | Default |

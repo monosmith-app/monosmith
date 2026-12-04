@@ -96,7 +96,7 @@ smith install -p <project> --registry <name>...
 ## Arguments and flags
 
 <!-- smith:begin install -->
-Add a package to a project (-p), or with none install everything the workspace declares (up updates, sync aligns versions)
+Add a package to the project you are in (or -p), or with none install everything the workspace declares (up updates, sync aligns versions)
 
 Usage: `smith install [packages...] [flags]`
 

@@ -184,6 +184,8 @@
   "commands.run.lint-fix.hint": "smith run lint --fix: each linter rewrites the files it can fix, then smith reports what is left; it changes files",
   "commands.run.typecheck-all.title": "Check types in all projects",
   "commands.run.typecheck-all.hint": "smith run typecheck, on every project",
+  "commands.run.preflight.title": "Preflight: run the CI gates before you push",
+  "commands.run.preflight.hint": "smith preflight: audit, verify and the release preview, in CI order; it stops at the first that fails",
   "commands.run.verify.title": "Verify the workspace as CI does",
   "commands.run.verify.hint": "smith verify: the boundaries, then lint, typecheck, test and build of every project, and a check that no tracked file changed",
   "commands.run.stop.title": "Stop",

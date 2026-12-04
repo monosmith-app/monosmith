@@ -56,7 +56,7 @@ func TestRenderIsDeterministic(t *testing.T) {
 
 func TestRenderOfAWorkspaceWithNoRulesStaysShort(t *testing.T) {
 	got := Render(Facts{Branch: "main"})
-	for _, want := range []string{"no architecture convention", "Derived files are off", "no project yet", "smith ci verify"} {
+	for _, want := range []string{"no architecture convention", "Derived files are off", "no project yet", "smith preflight"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("render lacks %q", want)
 		}
