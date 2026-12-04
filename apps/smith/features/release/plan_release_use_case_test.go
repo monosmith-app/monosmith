@@ -113,6 +113,37 @@ func TestPlan(t *testing.T) {
 	}
 }
 
+// The commit NothingToRelease shows for a first release is empty: it counts
+// for the packages that were never released, and for no other.
+func TestTheFirstReleaseCommitReleasesNeverReleasedPackages(t *testing.T) {
+	g := repo(t)
+	pg := packages(t)
+	commit(t, g, "packages/core/a", "chore: scaffold")
+	commit(t, g, "packages/sdk/a", "chore: scaffold")
+	if err := g.CreateTag("sdk@0.1.0", "sdk@0.1.0"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.Run("commit", "--allow-empty", "-m", FirstReleaseMessage); err != nil {
+		t.Fatal(err)
+	}
+	items := byProject(mustPlan(t, g, pg))
+	if items["core"].Next != "0.1.0" {
+		t.Fatalf("the empty first-release commit must release core: %+v", items["core"])
+	}
+	if items["sdk"].Next == "0.2.0" {
+		t.Fatalf("sdk was released before: the empty commit must not count for it: %+v", items["sdk"])
+	}
+}
+
+func mustPlan(t *testing.T, g *gitclient.Git, pg *projectgraph.Graph) Plan {
+	t.Helper()
+	plan, err := MakePlan(g, pg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return plan
+}
+
 func TestPlanReleasesOptedInAppsFromTheirBundledLibs(t *testing.T) {
 	g := repo(t)
 	mk := func(name, root string, kind protocol.ProjectKind, deps ...string) *projectgraph.Project {

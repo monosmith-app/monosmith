@@ -44,6 +44,23 @@ func TestTypeScriptScaffoldsAndRecordsTheStack(t *testing.T) {
 	}
 }
 
+// A project Jest tests has Jest's types, so a suite may use the globals
+// (describe, expect) as converted suites do; another stack has only node's.
+func TestTypeScriptGivesAJestProjectJestTypes(t *testing.T) {
+	for stack, want := range map[string]string{"node-jest": `"types": ["node", "jest"]`, "node-ts": `"types": ["node"]`} {
+		scaffolding.Installer = func(string) error { return nil }
+		ws := t.TempDir()
+		p := New("1.0.0")
+		_, _ = p.Describe(protocol.InitializeParams{WorkspaceRoot: ws})
+		if _, err := p.Generate(protocol.GenerateParams{Kind: protocol.ProjectPackage, Name: "sdk", Directory: "packages/sdk", Stack: stack, Workspace: protocol.WorkspaceInfo{Name: "Acme", Scope: "acme"}}); err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := os.ReadFile(filepath.Join(ws, "packages", "sdk", "tsconfig.json")); !strings.Contains(string(got), want) {
+			t.Errorf("%s: tsconfig.json lacks %s:\n%s", stack, want, got)
+		}
+	}
+}
+
 // A converted Nx workspace's base does not allow .ts specifiers, and the
 // scaffold leaves a base it did not write alone: the project's own tsconfig
 // sets what its starter code needs (#314).
@@ -171,7 +188,7 @@ func TestTypeScriptPackageFollowsTheTsconfigSetOfSiblings(t *testing.T) {
 		t.Errorf("tsconfig.spec.json:\n%s", spec)
 	}
 	manifest := read(t, ws, "packages/dep/package.json")
-	for _, want := range []string{`tsc -p tsconfig.lib.json --declaration`, `"typecheck": "tsc -p tsconfig.lib.json --noEmit"`} {
+	for _, want := range []string{`tsc -p tsconfig.lib.json --declaration`, `"typecheck": "tsc -p tsconfig.lib.json --noEmit && tsc -p tsconfig.spec.json --noEmit"`} {
 		if !strings.Contains(manifest, want) {
 			t.Errorf("package.json lacks %s:\n%s", want, manifest)
 		}

@@ -156,12 +156,17 @@ func TestTsJestTypeChecksWithTheProjectTsconfig(t *testing.T) {
 	}
 	settings, _ := transform[1].(map[string]any)
 	options, _ := settings["tsconfig"].(map[string]any)
+	if codes, _ := settings["diagnostics"].(map[string]any)["ignoreCodes"].([]any); len(codes) != 1 || codes[0] != float64(2823) {
+		t.Errorf("a JSON import needs its type attribute for the typecheck, which commonjs rejects (TS2823): %v", settings)
+	}
 	if options["isolatedModules"] != false {
 		t.Errorf("ts-jest transpiles without type checks when isolatedModules is on: %v", options)
 	}
 	for option := range options {
 		switch option {
-		case "module", "moduleResolution", "verbatimModuleSyntax", "isolatedModules":
+		// resolveJsonModule: nodenext implies it, and the commonjs that Jest
+		// runs does not, so a test that imports a JSON file needs it inline.
+		case "module", "moduleResolution", "verbatimModuleSyntax", "isolatedModules", "resolveJsonModule":
 		default:
 			t.Errorf("%s is set inline: the project's tsconfig sets it, so the tests compile as the code does", option)
 		}

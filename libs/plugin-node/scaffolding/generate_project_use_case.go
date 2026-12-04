@@ -46,6 +46,10 @@ type templateData struct {
 	Up string
 	// TestSuffix is the workspace's test file suffix, "spec" or "test".
 	TestSuffix string
+	// TSTypes is the tsconfig "types" array: ["node"], with "jest" for a
+	// project Jest tests, so its tests may use Jest's globals (describe,
+	// expect) as converted suites do, or import them from @jest/globals.
+	TSTypes string
 	// TSPaths is the tsconfig "paths" member for the module.aliases fact,
 	// with its leading comma, or empty for no aliases. Put it after the last
 	// compilerOptions member.
@@ -130,6 +134,10 @@ func newTemplateData(workspaceRoot string, params protocol.GenerateParams, set T
 		data.Build, data.BuildLocal = "dist", true
 	}
 	data.BuildConfig, data.TsconfigSpec = TsconfigSet(params.Shape)
+	data.TSTypes = `["node"]`
+	if strings.Contains(params.Stack, "jest") || strings.Contains(params.Shape[discovery.ShapeTestRunner], "jest") {
+		data.TSTypes = `["node", "jest"]`
+	}
 	aliases := modulealiases.FromFacts(params.Facts)
 	data.TSPaths, data.ViteAlias = aliases.TSConfigPaths(), aliases.ViteResolveAlias()
 	return data
