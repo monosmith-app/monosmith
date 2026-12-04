@@ -82,7 +82,7 @@ func AddProject(s *session.Session, opts AddOptions) (result *protocol.GenerateR
 	default:
 		return nil, fmt.Errorf("kind %q is not app, lib or package. To add a package (a dependency) to a project, use: smith install -p <project> <package>", opts.Kind)
 	}
-	if err := ValidateName(opts.Kind, opts.Name); err != nil {
+	if err := ValidateShape(opts.Kind, opts.Name); err != nil {
 		return nil, err
 	}
 	if s.Graph.Get(opts.Name) != nil {
@@ -125,6 +125,9 @@ func AddProject(s *session.Session, opts AddOptions) (result *protocol.GenerateR
 			}
 		}()
 	} else if language, st, err = chooseStack(s, opts); err != nil {
+		return nil, err
+	}
+	if err := ValidateNameIn(opts.Kind, language.Info.Plugin.Name, opts.Name); err != nil {
 		return nil, err
 	}
 	// A Node project goes where the root package.json workspaces reach it.

@@ -96,7 +96,7 @@ func addQuestions() []argQuestion {
 			}
 			return fmt.Errorf("%q is not a kind: app, lib or package (smith kinds lists the combined ones). To add a package to a project, use: smith install -p <project> <package>", a)
 		}},
-		{Label: "Name of the project", Validate: func(a string) error { return ValidateName("project", a) }},
+		{Label: "Name of the project", Validate: func(a string) error { return ValidateShape("project", a) }},
 	}
 }
 

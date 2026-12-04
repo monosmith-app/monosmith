@@ -1,6 +1,8 @@
 package guide
 
 import (
+	"strings"
+
 	"github.com/monosmith-app/monosmith/apps/smith/features/scaffold"
 	"github.com/monosmith-app/monosmith/libs/words/words"
 )
@@ -8,9 +10,15 @@ import (
 // checkProjectName is the live check of the name step of Add a project: the
 // rule is the one `smith add` enforces, said in plain words.
 func checkProjectName(answers map[string][]string, name string) string {
-	kind := first(answers, "kind")
-	if scaffold.ValidateName(kind, name) == nil {
+	kind, lang := first(answers, "kind"), first(answers, "lang")
+	if scaffold.ValidateNameIn(kind, lang, name) == nil {
 		return ""
+	}
+	if strings.Contains(name, ".") && !scaffold.DotsAllowed(lang) && scaffold.ValidateShape(kind, name) == nil {
+		return words.Say("guide.project_name.no_dots", "language", lang, "example", strings.ReplaceAll(name, ".", "-"))
+	}
+	if scaffold.DotsAllowed(lang) {
+		return words.Say("guide.project_name.example_dots", "example", exampleName(kind))
 	}
 	return words.Say("guide.project_name.example", "example", exampleName(kind))
 }
