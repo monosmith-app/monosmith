@@ -10,8 +10,16 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/monosmith-app/monosmith/packages/plugin-sdk/containerengine"
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
 )
+
+// TestMain fixes the container engine to docker, so the build commands the
+// tests expect do not depend on what this machine has on PATH.
+func TestMain(m *testing.M) {
+	_ = os.Setenv(containerengine.EnvVar, "docker")
+	os.Exit(m.Run())
+}
 
 // fakeDocker replaces Docker and Inspect for the test.
 type fakeDocker struct {

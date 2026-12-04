@@ -111,6 +111,7 @@ func run(ctx context.Context, version string, check, yes bool, in *os.File, out,
 		if err != nil {
 			return problem.New(err.Error(), "run smith update again, or download "+u.Latest+" from "+updatenotice.ReleasesURL)
 		}
+		updatenotice.Updated(o.Home, u.Latest)
 		fmt.Fprintf(out, "smith %s is installed (%s). The smith command runs it from now on (through the launcher or the link); a workspace that pins [workspace] smith keeps its version.\n", u.Latest, program)
 		return nil
 	}
@@ -125,6 +126,7 @@ func run(ctx context.Context, version string, check, yes bool, in *os.File, out,
 	case detached:
 		fmt.Fprintln(out, "The update continues in a new window once this command exits.")
 	default:
+		updatenotice.Updated(o.Home, u.Latest)
 		fmt.Fprintf(out, "smith %s is installed. Run smith --version to see it.\n", u.Latest)
 	}
 	return nil
