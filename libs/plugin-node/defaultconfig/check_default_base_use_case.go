@@ -52,10 +52,15 @@ func testTools() map[string]string {
 // Node projects.
 // Returns: the finding, and false when the check does not apply.
 func CheckDefaultBase(workspaceRoot string, projects []protocol.Project) (protocol.Finding, bool) {
-	var roots []string
+	var roots, blockers []string
 	for _, p := range projects {
-		if _, ok := CheckDefaultConfig(workspaceRoot, p); ok {
+		f, ok := CheckDefaultConfig(workspaceRoot, p)
+		switch {
+		case ok && (f.OK || f.Fix != nil):
 			roots = append(roots, p.Root)
+		case ok || isFile(filepath.Join(workspaceRoot, filepath.FromSlash(p.Root), "tsconfig.json")):
+			// A project the move does not reach still builds on the base.
+			blockers = append(blockers, p.Root)
 		}
 	}
 	baseRaw, err := os.ReadFile(filepath.Join(workspaceRoot, "tsconfig.base.json"))
@@ -82,7 +87,13 @@ func CheckDefaultBase(workspaceRoot string, projects []protocol.Project) (protoc
 		reasons = append(reasons, "the root package.json lacks "+strings.Join(missing, ", "))
 	}
 	finding := protocol.Finding{Check: "the workspace uses smith's default Node base", OK: len(reasons) == 0, Warning: true}
-	if !finding.OK {
+	switch {
+	case !finding.OK && len(blockers) > 0 && len(fix.Files) > 0 && fix.Files[0].Path == "tsconfig.base.json":
+		sort.Strings(blockers)
+		finding.Problem = strings.Join(reasons, "; ") + "; the base cannot move while " + strings.Join(blockers, ", ") + " keep their own config and build on it"
+		finding.Detail = finding.Problem
+		finding.Remedy = "keep the workspace's config, or move those projects first (smith doctor names what each one needs)"
+	case !finding.OK:
 		finding.Problem = strings.Join(reasons, "; ")
 		finding.Detail = finding.Problem
 		finding.Remedy = "smith doctor --fix writes the default base (it keeps the base's other options), removes the old solution file and installs the test tools"
@@ -178,4 +189,33 @@ func withTestTools(workspaceRoot string) (string, []string) {
 	}
 	sort.Strings(missing)
 	return lineendings.Match(string(raw), string(doc.Bytes())), missing
+}
+
+// CheckWorkspace runs CheckDefaultConfig for each project and CheckDefaultBase
+// once. A package's move writes a tsconfig.json for the default base, so when
+// the base cannot move, no package fix is offered either.
+//
+// Parameters: workspaceRoot is the absolute workspace folder; projects the
+// Node projects.
+// Returns: the findings of the checks that apply.
+func CheckWorkspace(workspaceRoot string, projects []protocol.Project) []protocol.Finding {
+	var packages []protocol.Finding
+	for _, p := range projects {
+		if f, ok := CheckDefaultConfig(workspaceRoot, p); ok {
+			packages = append(packages, f)
+		}
+	}
+	base, ok := CheckDefaultBase(workspaceRoot, projects)
+	if !ok {
+		return packages
+	}
+	if !base.OK && base.Fix == nil {
+		for i := range packages {
+			if packages[i].Fix != nil {
+				packages[i].Fix = nil
+				packages[i].Remedy = "the workspace's tsconfig base cannot move to smith's default (see that check), so this package keeps its config"
+			}
+		}
+	}
+	return append(packages, base)
 }

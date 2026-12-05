@@ -81,12 +81,7 @@ func Doctor(workspaceRoot string, params protocol.DoctorParams, nodeVersion stri
 		if f, ok := CheckTsconfigChain(workspaceRoot, p); ok {
 			findings = append(findings, f)
 		}
-		if f, ok := defaultconfig.CheckDefaultConfig(workspaceRoot, p); ok {
-			findings = append(findings, f)
-		}
 	}
-	if f, ok := defaultconfig.CheckDefaultBase(workspaceRoot, params.Projects); ok {
-		findings = append(findings, f)
-	}
+	findings = append(findings, defaultconfig.CheckWorkspace(workspaceRoot, params.Projects)...)
 	return protocol.DoctorResult{Findings: findings}
 }

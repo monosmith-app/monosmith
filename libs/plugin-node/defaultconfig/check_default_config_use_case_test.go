@@ -188,3 +188,35 @@ func TestTheWorkspaceBaseKeepsItsOwnOptions(t *testing.T) {
 		t.Errorf("the test tools must be added and installed: %+v", f.Fix)
 	}
 }
+
+func TestTheMoveRefusesTSXAndAnotherTestEnvironment(t *testing.T) {
+	ws, p := convertedWorkspace(t)
+	write(t, ws, "packages/kit/src/button.component.tsx", "export const Button = () => null\n")
+	if f, _ := CheckDefaultConfig(ws, p); f.Fix != nil || !strings.Contains(f.Problem, ".tsx") {
+		t.Fatalf("a package with .tsx files must be refused: %+v", f)
+	}
+	ws, p = convertedWorkspace(t)
+	write(t, ws, "packages/kit/jest.config.cts", "module.exports = {\n  testEnvironment: 'jsdom'\n}\n")
+	if f, _ := CheckDefaultConfig(ws, p); f.Fix != nil || !strings.Contains(f.Problem, "jsdom") {
+		t.Fatalf("a jsdom package must be refused: %+v", f)
+	}
+}
+
+func TestTheBaseStaysWhileAProjectTheMoveCannotReachBuildsOnIt(t *testing.T) {
+	ws, p := convertedWorkspace(t)
+	write(t, ws, "packages/ui/package.json", `{"name": "@acme/ui", "scripts": {"test": "jest"}}`)
+	write(t, ws, "packages/ui/tsconfig.json", `{"extends": "../../tsconfig.base.json"}`)
+	write(t, ws, "packages/ui/src/index.ts", "export * from './button.component'\n")
+	write(t, ws, "packages/ui/src/button.component.tsx", "export const Button = () => null\n")
+	ui := protocol.Project{Name: "ui", Root: "packages/ui", Kind: protocol.ProjectPackage}
+	findings := CheckWorkspace(ws, []protocol.Project{p, ui})
+	for _, f := range findings {
+		if f.Fix != nil {
+			t.Errorf("no fix while packages/ui builds on the base: %+v", f)
+		}
+	}
+	base := findings[len(findings)-1]
+	if base.OK || !strings.Contains(base.Problem, "packages/ui") {
+		t.Errorf("the base check must name the project that holds it: %+v", base)
+	}
+}
