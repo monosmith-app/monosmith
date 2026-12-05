@@ -64,11 +64,12 @@ func (s Shell) releaseFacts(argv []string) releaseconfirm.Facts {
 	return f
 }
 
-// lastTests is how the newest finished test run of this session ended.
+// lastTests is how the newest finished run of this session that ran the tests
+// ended: a test task, or a preflight or verify, which run the tests too.
 func (s Shell) lastTests() releaseconfirm.TestRun {
 	for i := len(s.runs) - 1; i >= 0; i-- {
 		r := s.runs[i]
-		if req, ok := commands.ParseRun(r.Command); ok && r.Finished && !r.Cancelled && slices.Contains(req.Tasks, "test") {
+		if r.Finished && !r.Cancelled && runsTests(r.Command) {
 			if r.OK() {
 				return releaseconfirm.TestsPassed
 			}
@@ -76,6 +77,20 @@ func (s Shell) lastTests() releaseconfirm.TestRun {
 		}
 	}
 	return releaseconfirm.TestsNone
+}
+
+// runsTests reports whether a command of the shell runs the tests.
+func runsTests(argv []string) bool {
+	if req, ok := commands.ParseRun(argv); ok {
+		return slices.Contains(req.Tasks, "test")
+	}
+	switch {
+	case len(argv) > 0 && (argv[0] == "preflight" || argv[0] == "verify"):
+		return true
+	case len(argv) > 1 && argv[0] == "ci" && argv[1] == "verify":
+		return true
+	}
+	return false
 }
 
 // releaseDetails lists the checks, the packages and what the release does.

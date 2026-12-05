@@ -8,6 +8,7 @@ import (
 	"github.com/monosmith-app/monosmith/apps/smith/features/doctor"
 	"github.com/monosmith-app/monosmith/apps/smith/features/release"
 	"github.com/monosmith-app/monosmith/apps/smith/features/tui/doctorview"
+	"github.com/monosmith-app/monosmith/apps/smith/features/tui/releaseconfirm"
 	"github.com/monosmith-app/monosmith/apps/smith/features/tui/releaseview"
 	"github.com/monosmith-app/monosmith/apps/smith/features/tui/runner"
 	"github.com/monosmith-app/monosmith/apps/smith/features/tui/runview"
@@ -209,5 +210,26 @@ func TestOnDepsTheUpAndDownArrowsMoveTheSelection(t *testing.T) {
 	l.keys("up")
 	if l.sh().deps.Cursor != first {
 		t.Fatalf("Up moved the cursor to %d, want %d", l.sh().deps.Cursor, first)
+	}
+}
+
+func TestAPreflightOrVerifyCountsAsTheTestRunOfTheSession(t *testing.T) {
+	for _, argv := range [][]string{{"preflight"}, {"verify"}, {"ci", "verify"}} {
+		l := newLab(t, true, 120, 40)
+		sh := l.sh()
+		run := runview.NewRun(argv, nil, l.clock)
+		run.End(0, false, l.clock)
+		sh.runs = append(sh.runs, run)
+		if got := sh.lastTests(); got != releaseconfirm.TestsPassed {
+			t.Errorf("%v: tests %v, want passed", argv, got)
+		}
+	}
+	l := newLab(t, true, 120, 40)
+	sh := l.sh()
+	build := runview.NewRun([]string{"build"}, nil, l.clock)
+	build.End(0, false, l.clock)
+	sh.runs = append(sh.runs, build)
+	if got := sh.lastTests(); got != releaseconfirm.TestsNone {
+		t.Errorf("a build is no test run: %v", got)
 	}
 }
