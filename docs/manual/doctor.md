@@ -321,6 +321,11 @@ only gets the keys it needs. It changes your files, so `--yes` alone never appli
 in a terminal, or name it with `--only`. To keep your files, add the `[[doctor.accept]]` entry the
 remedy prints ([ADR 0110](../architecture/decisions/0110-a-plugin-gives-the-standard-configuration-of-a-converted-project.md)).
 
+After the fixes, smith lists the `.pre-smith` copies they kept. In a terminal it asks whether to
+delete them, and the default keeps them. With `--yes`, or without a terminal, smith keeps them and
+tells you to delete them. The Health view of `smith ui` asks the same question after a fix, with
+Cancel focused. Compare a copy with the new file first, and do not commit it.
+
 ## Suggestions about a project's kind
 
 Two warnings point at [`smith kind`](kind.md). They are suggestions, never failures, and they

@@ -52,6 +52,10 @@ type Sources struct {
 	// root, stopping at the first that fails (a *doctorfix.StepError). It
 	// writes a line "… name" to out as each step starts, and honours ctx.
 	ApplyFix func(ctx context.Context, fix protocol.Fix, out io.Writer) error
+	// KeptCopies lists the old files an applied fix kept as <file>.pre-smith.
+	KeptCopies func(fix protocol.Fix) []string
+	// DeleteCopies deletes kept copies (paths from the workspace root).
+	DeleteCopies func(paths []string) error
 	// RepairOffer asks the plugins of the workspace how each repairs its
 	// installed dependencies (smith deps repair). Nil outside a workspace.
 	RepairOffer func() (depsrepair.Offer, error)
@@ -159,6 +163,20 @@ func WorkspaceSources(dir, version string) Sources {
 				return err
 			}
 			return doctorfix.Apply(ctx, root, fix, out)
+		},
+		KeptCopies: func(fix protocol.Fix) []string {
+			root, err := fixRoot(dir)
+			if err != nil {
+				return nil
+			}
+			return doctorfix.KeptCopies(root, fix)
+		},
+		DeleteCopies: func(paths []string) error {
+			root, err := fixRoot(dir)
+			if err != nil {
+				return err
+			}
+			return doctorfix.DeleteCopies(root, paths)
 		},
 		FirstCommit: func() error {
 			s, err := open()
