@@ -251,8 +251,10 @@ func (s *Shell) fixDone(msg fixDoneMsg) tea.Cmd {
 	s.verifying = s.fix.Fix.Checks
 	s.verifyingWhat = what
 	s.verifiedFix, s.verifiedOutput = *s.fix, lastLines(msg.run.snapshot(), verifiedOutputLines)
+	resolved := s.fix.Resolved()
 	s.fix = nil
 	s.notify(words.Say("tui.fix.ran_checking_that_it_worked", "what", what), toast.Success)
+	s.askDeleteCopies(resolved)
 	return refresh
 }
 

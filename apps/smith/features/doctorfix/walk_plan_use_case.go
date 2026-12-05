@@ -57,6 +57,9 @@ type Result struct {
 	// Findings are the advisory steps that failed in the fixes applied: each
 	// fix still counts as applied.
 	Findings []Finding
+	// Copies are the old files the applied fixes kept as <file>.pre-smith and
+	// that the person did not delete at the end of the walk.
+	Copies []string
 }
 
 // errDeclined ends a prompt without applying; it is not a failure.
@@ -113,6 +116,7 @@ func Walk(ctx context.Context, plan []Planned, o Options) (Result, error) {
 			return res, err
 		}
 	}
+	offerCopyRemoval(o, reader, &res)
 	return res, nil
 }
 
@@ -221,6 +225,7 @@ func applyOne(ctx context.Context, o Options, p Planned, res *Result) error {
 		return fmt.Errorf("%s: %w", p.Description, err)
 	}
 	res.Applied = append(res.Applied, p.Description)
+	res.Copies = append(res.Copies, KeptCopies(o.Root, p.Fix)...)
 	mark := marks.Passed
 	if len(findings) > 0 {
 		// Applied, but a check in it found something: not a clean pass.

@@ -218,6 +218,10 @@ func (s *Shell) afterConfirm(c dialog.Confirm, out dialog.Outcome) tea.Cmd {
 	if isDockDialog(c) {
 		return s.afterDock(c, out)
 	}
+	if isCopiesDialog(c) {
+		s.afterDeleteCopies(c, out)
+		return nil
+	}
 	if c.Info {
 		return s.leaveForm()
 	}
