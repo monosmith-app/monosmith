@@ -15,7 +15,8 @@ import (
 // Parameters: raw is the tsconfig.base.json.
 // Returns: the new "compilerOptions", and false when the base cannot carry
 // the condition: it has comments smith cannot keep, it is not a JSON object,
-// or it resolves modules the node10 or classic way, which ignores conditions.
+// it resolves modules the node10 or classic way, which ignores conditions, or
+// it has a source condition of its own ("@org/source").
 func BaseCompilerOptions(raw []byte) (json.RawMessage, bool) {
 	if !bytes.Equal(jsondoc.StripComments(raw), raw) {
 		return nil, false
@@ -42,6 +43,10 @@ func BaseCompilerOptions(raw []byte) (json.RawMessage, bool) {
 	for _, c := range conditions {
 		if c == Condition {
 			return marshal(options)
+		}
+		if ownSourceCondition(c) {
+			// The workspace leads tsc to its sources its own way already.
+			return nil, false
 		}
 	}
 	list, err := json.Marshal(append(conditions, Condition))
@@ -74,4 +79,11 @@ func resolvesConditions(options object) bool {
 		return true
 	}
 	return false
+}
+
+// ownSourceCondition reports a condition, other than smith's, that names a
+// source entry: "@org/source", "my-source". A workspace with one chose what
+// its consumers read, and smith's condition beside it would change that.
+func ownSourceCondition(c string) bool {
+	return c != Condition && strings.HasSuffix(c, Condition)
 }

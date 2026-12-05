@@ -76,7 +76,8 @@ func SourceExports(raw []byte, source string) (json.RawMessage, bool) {
 
 // withSource puts the source condition first in an entry: a path string
 // becomes {"source", "default"}, a conditions object gets it before its other
-// members. ok is false when the entry does not lead to a build.
+// members. ok is false when the entry does not lead to a build, or has a
+// source condition of its own ("@org/source").
 func withSource(entry json.RawMessage, source string) (json.RawMessage, bool) {
 	var s string
 	if json.Unmarshal(entry, &s) == nil {
@@ -88,6 +89,11 @@ func withSource(entry json.RawMessage, source string) (json.RawMessage, bool) {
 	conds, err := parseObject(entry)
 	if err != nil || !anyBuilt(conds) {
 		return nil, false
+	}
+	for _, c := range conds {
+		if ownSourceCondition(c.Key) {
+			return nil, false
+		}
 	}
 	return marshal(append(object{{Key: Condition, Value: str(source)}}, conds.without(Condition)...))
 }
