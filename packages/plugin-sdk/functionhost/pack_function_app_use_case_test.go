@@ -217,3 +217,24 @@ func TestAPrebuiltCheckLaysOutTheStageButBuildsInstallsAndZipsNothing(t *testing
 		}
 	}
 }
+
+func TestACheckLeavesTheStageAndZipOfThePackageTaskAlone(t *testing.T) {
+	ws := t.TempDir()
+	project := filepath.Join(ws, "apps", "fn")
+	write(t, filepath.Join(project, "package.json"), `{"name":"fn"}`)
+	build := filepath.Join(ws, "dist", "apps", "fn")
+	write(t, filepath.Join(build, "package.json"), `{"name":"fn","main":"dist/index.js"}`)
+	write(t, filepath.Join(build, "dist", "index.js"), "x")
+	// What a package task of the same app, running at the same time, has written.
+	write(t, filepath.Join(build, "stage", "dist", "index.js"), "x")
+	write(t, filepath.Join(build, "fn.zip"), "zip")
+	tools := Tools{Run: func(string, []string) error { return nil }, Output: func(string, []string) (string, error) { return "", nil }}
+	if _, err := PackFunctionApp(PackOptions{ProjectDir: project, BuildDir: build, Name: "fn", Prebuilt: true, CheckOnly: true, Tools: tools}); err != nil {
+		t.Fatal(err)
+	}
+	for _, kept := range []string{filepath.Join("stage", "dist", "index.js"), "fn.zip"} {
+		if _, err := os.Stat(filepath.Join(build, kept)); err != nil {
+			t.Errorf("the check removed %s of the package task: %v", kept, err)
+		}
+	}
+}

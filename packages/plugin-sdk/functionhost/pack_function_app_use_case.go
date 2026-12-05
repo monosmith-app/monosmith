@@ -24,7 +24,9 @@ type PackOptions struct {
 	Prebuilt bool
 	// CheckOnly stops after the stage is laid out and the libraries are
 	// vendored: the compiled entry is checked, nothing is installed or zipped,
-	// and the stage is removed. It is the package check of smith verify.
+	// and the stage is removed. It is the package check of smith verify. Its
+	// stage is a temporary folder, so it never touches the stage or the zip of
+	// a package task that runs at the same time.
 	CheckOnly bool
 	// Tools run npm; the zero value runs the real one.
 	Tools Tools
@@ -52,14 +54,25 @@ func PackFunctionApp(o PackOptions) (string, error) {
 	}
 	stage := filepath.Join(o.BuildDir, "stage")
 	zipPath := filepath.Join(o.BuildDir, o.Name+".zip")
-	if err := os.RemoveAll(stage); err != nil {
-		return "", err
-	}
-	if err := os.Remove(zipPath); err != nil && !os.IsNotExist(err) {
-		return "", err
-	}
-	if err := os.MkdirAll(stage, 0o755); err != nil {
-		return "", err
+	if o.CheckOnly {
+		// The check runs beside the package task of the same app, so it never
+		// touches that task's stage or zip: it lays out a stage of its own.
+		checkStage, err := os.MkdirTemp("", "smith-package-check-*")
+		if err != nil {
+			return "", err
+		}
+		defer func() { _ = os.RemoveAll(checkStage) }()
+		stage = checkStage
+	} else {
+		if err := os.RemoveAll(stage); err != nil {
+			return "", err
+		}
+		if err := os.Remove(zipPath); err != nil && !os.IsNotExist(err) {
+			return "", err
+		}
+		if err := os.MkdirAll(stage, 0o755); err != nil {
+			return "", err
+		}
 	}
 	for _, item := range []string{"dist", "package.json", "host.json"} {
 		from := filepath.Join(o.BuildDir, item)
@@ -87,7 +100,7 @@ func PackFunctionApp(o PackOptions) (string, error) {
 		return "", err
 	}
 	if o.CheckOnly {
-		return "", os.RemoveAll(stage)
+		return "", nil
 	}
 	if deps := stringMap(staged["dependencies"]); o.WithDependencies && len(deps) > 0 {
 		argv := []string{"npm", "install", "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund", "--workspaces=false"}
