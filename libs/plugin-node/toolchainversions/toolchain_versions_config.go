@@ -12,6 +12,9 @@ const (
 	Esbuild = "^0.28.2"
 	// Vitest is the test runner of the vitest stack.
 	Vitest = "^5.0.5"
+	// TypesJest types Jest's globals (describe, expect) for a project whose
+	// tsconfig "types" names jest.
+	TypesJest = "^30.0.0"
 	// Jest is the version of jest and of @jest/globals, which must match.
 	Jest = "^30.5.2"
 )
@@ -27,5 +30,6 @@ func Ranges() map[string]string {
 		"vitest":        Vitest,
 		"jest":          Jest,
 		"@jest/globals": Jest,
+		"@types/jest":   TypesJest,
 	}
 }

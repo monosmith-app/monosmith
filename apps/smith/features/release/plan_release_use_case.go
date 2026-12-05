@@ -202,6 +202,13 @@ func makePlan(git *gitclient.Git, graph *projectgraph.Graph, ch *Channel, base s
 		} else if raw, err = logSince(git, base, tag, SourceRoots(graph, p)...); err != nil {
 			return Plan{}, err
 		}
+		if !released {
+			first, err := firstReleaseCommits(index, git, base)
+			if err != nil {
+				return Plan{}, err
+			}
+			raw = append(raw, first...)
+		}
 		var commits []Commit
 		var subjects []string
 		var changes []Change
@@ -302,6 +309,28 @@ func logSince(git *gitclient.Git, base, since string, paths ...string) ([]gitcli
 		return git.Log(since, paths...)
 	}
 	return git.LogUnion(since, base, paths...)
+}
+
+// firstReleaseCommits are the commits whose subject is FirstReleaseMessage,
+// anywhere in the repository. Such a commit touches no folder (it is made with
+// --allow-empty), so it counts for every package that was never released.
+func firstReleaseCommits(index *commitIndex, git *gitclient.Git, base string) ([]gitclient.Commit, error) {
+	var all []gitclient.Commit
+	if index.answers("") {
+		all = index.log("", []string{""})
+	} else {
+		var err error
+		if all, err = logSince(git, base, ""); err != nil {
+			return nil, err
+		}
+	}
+	var out []gitclient.Commit
+	for _, c := range all {
+		if c.Subject == FirstReleaseMessage {
+			out = append(out, c)
+		}
+	}
+	return out, nil
 }
 
 // directiveFrom is directiveFor answered from the index when it can.

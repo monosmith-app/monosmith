@@ -33,7 +33,7 @@ func TestManualStepsExplainTheRemoteCacheInEachProvidersTerms(t *testing.T) {
 	for _, want := range []string{
 		"Azure Pipelines: add the secret variables AZURE_STORAGE_SAS_TOKEN, NODE_AUTH_TOKEN, SMITH_CACHE_KEY",
 		"SMITH_CACHE_KEY is a random value you make once",
-		"never write it; only a push to main stores results",
+		"never write it; a push to any branch the pipeline runs on stores results",
 		"SAS token scoped to it with read, write and create permission",
 		"mark the variables secret",
 	} {

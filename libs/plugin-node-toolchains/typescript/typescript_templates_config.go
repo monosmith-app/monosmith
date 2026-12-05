@@ -78,7 +78,7 @@ const projectTsconfig = `{
   "compilerOptions": {
     "rootDir": "src",
     "rewriteRelativeImportExtensions": true,
-    "types": ["node"][[.TSPaths]]
+    "types": [[.TSTypes]][[.TSPaths]]
   },
   "include": ["src"]
 }
@@ -91,7 +91,7 @@ const libTsconfig = `{
   "compilerOptions": {
     "rootDir": "src",
     "rewriteRelativeImportExtensions": true,
-    "types": ["node"][[.TSPaths]]
+    "types": [[.TSTypes]][[.TSPaths]]
   },
   "include": ["src"],
   "exclude": ["src/**/*.[[.TestSuffix]].ts"]
@@ -105,7 +105,7 @@ const specTsconfig = `{
     "rootDir": "src",
     "rewriteRelativeImportExtensions": true,
     "noEmit": true,
-    "types": ["node"][[.TSPaths]]
+    "types": [[.TSTypes]][[.TSPaths]]
   },
   "include": ["src/**/*.[[.TestSuffix]].ts"]
 }
@@ -164,9 +164,10 @@ const entryPoints = `[[if $dist]]  "main": "` + buildRef + `/index.js",
 [[end]][[else]]  "exports": "./src/index.ts",
 [[end]]`
 
-// typecheckProject is the tsconfig file the typecheck script reads: the one that
-// has the compiler options.
-const typecheckProject = `[[if eq .BuildConfig "tsconfig.lib.json"]]tsconfig.lib.json[[else]]tsconfig.json[[end]]`
+// typecheckProject is what the typecheck script gives tsc: the tsconfig that has
+// the compiler options. With a tsconfig.lib.json, which leaves the tests out,
+// the tsconfig.spec.json is checked too, so a type error in a test fails it.
+const typecheckProject = `[[if eq .BuildConfig "tsconfig.lib.json"]]tsconfig.lib.json --noEmit[[if .TsconfigSpec]] && tsc -p tsconfig.spec.json --noEmit[[end]][[else]]tsconfig.json --noEmit[[end]]`
 
 // libraryBuild is the build script of a lib or package: tsc, or esbuild for the
 // code and tsc for the declarations. The declarations use --outDir, not
@@ -186,7 +187,7 @@ var appTemplates = map[string]string{
   "main": "[[.Build]]/main.js",
   "scripts": {
     "build": "[[if $esbuild]]esbuild src/main.ts --bundle --packages=external --platform=node --format=esm --outdir=[[.Build]][[else]]tsc -p [[.BuildConfig]] --outDir [[.Build]][[end]]",
-    "typecheck": "tsc -p ` + typecheckProject + ` --noEmit",
+    "typecheck": "tsc -p ` + typecheckProject + `",
     "start": "node [[.Build]]/main.js"
   }
 }
@@ -206,7 +207,7 @@ var libTemplates = map[string]string{
   "smith": { "kind": "lib"[[if .Stack]], "stack": "[[.Stack]]"[[end]] },
 ` + entryPoints + `  "scripts": {
 [[if $build]]    "build": "` + libraryBuild + `",
-[[end]]    "typecheck": "tsc -p ` + typecheckProject + ` --noEmit"
+[[end]]    "typecheck": "tsc -p ` + typecheckProject + `"
   }
 }
 `,
@@ -226,7 +227,7 @@ var packageTemplates = map[string]string{
 ` + entryPoints + `  "publishConfig": { "access": "public" },
   "scripts": {
     "build": "` + libraryBuild + `",
-    "typecheck": "tsc -p ` + typecheckProject + ` --noEmit"
+    "typecheck": "tsc -p ` + typecheckProject + `"
   }
 }
 `,

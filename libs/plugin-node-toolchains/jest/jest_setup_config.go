@@ -38,6 +38,7 @@ func setup(workspaceRoot string, params protocol.GenerateParams) tooling.Setup {
 	}
 	devDependencies["@jest/globals"] = toolchainversions.Jest
 	devDependencies["jest"] = toolchainversions.Jest
+	devDependencies["@types/jest"] = toolchainversions.TypesJest
 	mapper := map[string]string{`^(\.{1,2}/.*)\.js$`: "$1"}
 	maps.Copy(mapper, aliases.JestModuleNameMapper())
 	options := map[string]any{
@@ -107,12 +108,17 @@ module.exports = ` + string(body[:len(body)-2]) + `,
 // moduleResolution, verbatimModuleSyntax), and the tests must be type-checked,
 // which ts-jest skips when the tsconfig says isolatedModules (the base does).
 // A spec then fails on the errors that `smith run typecheck` reports.
+// resolveJsonModule lets a test import a JSON file, and TS2823 is ignored: the
+// typecheck (nodenext) requires `with { type: 'json' }` on such an import, and
+// CommonJS, which Jest runs, rejects the attribute but compiles it to require.
+// noEmitOnError is off: ts-jest must emit to run a test (a setup file outside
+// src is an error of the project's rootDir), and the typecheck reports errors.
 func tsJest(aliases modulealiases.Aliases) (devDependencies map[string]string, transform []any) {
-	compiler := map[string]any{"module": "commonjs", "moduleResolution": "bundler", "verbatimModuleSyntax": false, "isolatedModules": false}
+	compiler := map[string]any{"module": "commonjs", "moduleResolution": "bundler", "verbatimModuleSyntax": false, "isolatedModules": false, "resolveJsonModule": true, "noEmitOnError": false}
 	if paths := aliases.CompilerPaths(); paths != nil {
 		compiler["paths"] = paths
 	}
-	return map[string]string{"ts-jest": "^29.4.15"}, []any{"ts-jest", map[string]any{"tsconfig": compiler}}
+	return map[string]string{"ts-jest": "^29.4.15"}, []any{"ts-jest", map[string]any{"tsconfig": compiler, "diagnostics": map[string]any{"ignoreCodes": []int{2823}}}}
 }
 
 // swcJest compiles the tests with @swc/jest, the compiler a workspace converted

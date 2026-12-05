@@ -719,7 +719,7 @@ so (`the remote cache is off: SMITH_CACHE_KEY is not set`).
   `pull_request`, Azure `Build.Reason` of `PullRequest`, GitLab merge requests,
   CircleCI's `CIRCLE_PULL_REQUEST`, Bitbucket's `BITBUCKET_PR_ID`)
   is read-only, so a contributor's build cannot store a result that every later
-  run replays; only a push to the release branch writes. This is smith's own
+  run replays; a push to any branch the pipeline runs on writes. This is smith's own
   rule, not YAML: `smith run` in a pull request behaves the same on a laptop
   that sets `GITHUB_EVENT_NAME=pull_request`. `[cache] remote_read_only = true`
   and `SMITH_CACHE_READ_ONLY` still force read-only everywhere.

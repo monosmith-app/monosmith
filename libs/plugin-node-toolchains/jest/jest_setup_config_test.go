@@ -4,9 +4,11 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
+	"github.com/monosmith-app/monosmith/libs/plugin-node/defaultconfig"
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/serve"
 )
@@ -156,12 +158,17 @@ func TestTsJestTypeChecksWithTheProjectTsconfig(t *testing.T) {
 	}
 	settings, _ := transform[1].(map[string]any)
 	options, _ := settings["tsconfig"].(map[string]any)
+	if codes, _ := settings["diagnostics"].(map[string]any)["ignoreCodes"].([]any); len(codes) != 1 || codes[0] != float64(2823) {
+		t.Errorf("a JSON import needs its type attribute for the typecheck, which commonjs rejects (TS2823): %v", settings)
+	}
 	if options["isolatedModules"] != false {
 		t.Errorf("ts-jest transpiles without type checks when isolatedModules is on: %v", options)
 	}
 	for option := range options {
 		switch option {
-		case "module", "moduleResolution", "verbatimModuleSyntax", "isolatedModules":
+		// resolveJsonModule: nodenext implies it, and the commonjs that Jest
+		// runs does not, so a test that imports a JSON file needs it inline.
+		case "module", "moduleResolution", "verbatimModuleSyntax", "isolatedModules", "resolveJsonModule", "noEmitOnError":
 		default:
 			t.Errorf("%s is set inline: the project's tsconfig sets it, so the tests compile as the code does", option)
 		}
@@ -179,5 +186,31 @@ func TestJestFileConfigWithTsJestIsPlainExports(t *testing.T) {
 	}
 	if config := read(t, ws, "packages/dep/jest.config.cts"); !strings.HasPrefix(config, "module.exports = {") || !strings.Contains(config, `"ts-jest"`) {
 		t.Errorf("jest.config.cts:\n%s", config)
+	}
+}
+
+// The doctor's move to the default config writes the Jest settings a new
+// project gets: the two must not drift apart.
+func TestTheDefaultJestSettingsAreWhatTheDoctorMoveWrites(t *testing.T) {
+	ws := t.TempDir()
+	write(t, ws, "package.json", `{"name": "acme"}`)
+	write(t, ws, "packages/kit/package.json", `{"name": "@acme/kit"}`)
+	c := New("1.0.0")
+	_, _ = c.Describe(protocol.InitializeParams{WorkspaceRoot: ws})
+	if _, err := c.Generate(protocol.GenerateParams{Name: "kit", Directory: "packages/kit"}); err != nil {
+		t.Fatal(err)
+	}
+	var project struct {
+		Jest any `json:"jest"`
+	}
+	if err := json.Unmarshal([]byte(read(t, ws, "packages/kit/package.json")), &project); err != nil {
+		t.Fatal(err)
+	}
+	want, _ := json.Marshal(defaultconfig.JestOptions())
+	var expected any
+	_ = json.Unmarshal(want, &expected)
+	if !reflect.DeepEqual(project.Jest, expected) {
+		got, _ := json.Marshal(project.Jest)
+		t.Fatalf("a new project's Jest settings differ from the doctor move's:\n got  %s\n want %s", got, want)
 	}
 }
