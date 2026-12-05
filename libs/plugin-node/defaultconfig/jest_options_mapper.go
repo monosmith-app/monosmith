@@ -63,6 +63,8 @@ var (
 	scalarOf = func(key string) *regexp.Regexp {
 		return regexp.MustCompile(key + `['"]?\s*:\s*(true|false|\d+)`)
 	}
+	// testEnvironment is the environment a jest.config names.
+	testEnvironment = regexp.MustCompile(`testEnvironment['"]?\s*:\s*['"]([^'"]+)['"]`)
 	// mapperEntry is one entry of a moduleNameMapper.
 	mapperEntry = regexp.MustCompile(`['"]([^'"]+)['"]\s*:\s*['"]`)
 )
@@ -78,6 +80,9 @@ func carryJest(projectDir, text string) (options map[string]any, unknown []strin
 		if !replacedJestKeys[key] && !contains(carriedJestKeys, key) {
 			unknown = append(unknown, key)
 		}
+	}
+	if m := testEnvironment.FindStringSubmatch(text); m != nil && m[1] != "node" {
+		unknown = append(unknown, "testEnvironment "+m[1]+" (the default runs the tests in node)")
 	}
 	if m := arrayOf("moduleNameMapper").FindStringSubmatch(text); m == nil {
 		if block := regexp.MustCompile(`moduleNameMapper['"]?\s*:\s*\{([^}]*)\}`).FindStringSubmatch(text); block != nil {

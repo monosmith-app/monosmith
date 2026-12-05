@@ -112,6 +112,9 @@ func (m *move) remove(rel, reason string) {
 // planMove computes the files the move writes and deletes, or why it cannot.
 func planMove(workspaceRoot string, p protocol.Project, dir string, raw []byte) move {
 	var m move
+	if hasTSX(filepath.Join(dir, "src")) {
+		return move{refusal: "the .tsx files under src (the default builds and tests .ts files only)"}
+	}
 	if reason := libOptionsRefusal(dir); reason != "" {
 		return move{refusal: reason}
 	}
@@ -340,6 +343,19 @@ func testSuffixes(dir string) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// hasTSX reports whether a file under dir is a .tsx file.
+func hasTSX(dir string) bool {
+	found := false
+	_ = filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && strings.HasSuffix(d.Name(), ".tsx") {
+			found = true
+			return filepath.SkipAll
+		}
+		return nil
+	})
+	return found
 }
 
 // usesJest reports a package whose tests run with Jest: a jest.config, a jest
