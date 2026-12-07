@@ -26,17 +26,31 @@ func (n NPM) Lookup(name, version string) (bool, string) {
 	if err != nil || strings.TrimSpace(out) == "" {
 		return false, ""
 	}
-	var got struct {
+	type view struct {
 		Version string `json:"version"`
 		Tarball string `json:"dist.tarball"`
 	}
-	if json.Unmarshal([]byte(out), &got) != nil || got.Version != version {
-		return false, ""
+	// npm prints one object, or an array of them when the registry answers
+	// with more than one document (an Azure Artifacts feed with upstreams).
+	var many []view
+	if json.Unmarshal([]byte(out), &many) != nil {
+		var one view
+		if json.Unmarshal([]byte(out), &one) != nil {
+			return false, ""
+		}
+		many = []view{one}
 	}
-	return true, got.Tarball
+	for _, got := range many {
+		if got.Version == version {
+			return true, got.Tarball
+		}
+	}
+	return false, ""
 }
 
-// Fetchable sends a HEAD request and accepts a 2xx answer.
+// Fetchable asks for the tarball and accepts a 2xx answer. It sends a HEAD
+// request; a registry that refuses HEAD (Azure Artifacts answers 405) is
+// asked again with a GET of the first byte only, which answers 206.
 func (n NPM) Fetchable(url string) bool {
 	c := n.Head
 	if c == nil {
@@ -47,6 +61,17 @@ func (n NPM) Fetchable(url string) bool {
 		return false
 	}
 	_ = resp.Body.Close()
+	if resp.StatusCode == http.StatusMethodNotAllowed || resp.StatusCode == http.StatusNotImplemented {
+		req, err := http.NewRequest(http.MethodGet, url, nil)
+		if err != nil {
+			return false
+		}
+		req.Header.Set("Range", "bytes=0-0")
+		if resp, err = c.Do(req); err != nil {
+			return false
+		}
+		_ = resp.Body.Close()
+	}
 	return resp.StatusCode >= 200 && resp.StatusCode < 300
 }
 
