@@ -38,8 +38,10 @@ func PreflightSteps(setup, noCache bool) []PreflightStep {
 	if noCache {
 		verify = append(verify, "--no-cache")
 	}
+	// The audit always runs fresh: it asks an outside advisory database, and a
+	// verdict replayed from earlier today can pass a lock file that CI fails.
 	return append(steps,
-		PreflightStep{Phase: "audit", Argv: []string{"ci", "audit"}},
+		PreflightStep{Phase: "audit", Argv: []string{"ci", "audit", "--no-cache"}},
 		PreflightStep{Phase: "verify", Argv: verify},
 		PreflightStep{Phase: "release preview", Argv: []string{"release", "--dry-run"}},
 	)

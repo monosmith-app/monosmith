@@ -83,15 +83,19 @@ as a group instead of a rule. The phase ends with one row per plugin. With nothi
 <!-- smith:begin ci audit -->
 Run the audit phase
 
-Usage: `smith ci audit`
+Usage: `smith ci audit [flags]`
 
-No flags.
+| Flag | Type | Default | Effect |
+|---|---|---|---|
+| `--no-cache` | boolean | off | run every audit step, even when the same lock files passed today: the advisory database is not in the cache key |
 
 <!-- smith:end ci audit -->
 
 Runs the audit steps the plugins contribute (`govulncheck`, `npm audit` for runtime
-dependencies, `pip-audit`, and so on). A step whose inputs did not change since it last
-passed is skipped with `✓ <step>: no change in <files> since it passed on <date>`. A step
+dependencies, `pip-audit`, and so on). A step whose lock files did not change since it passed
+on the same day is skipped with `✓ <step>: no change in <files> since it passed on <date>`.
+The advisory database can change during that day, so `--no-cache` runs every step, and
+[`smith preflight`](preflight.md) always passes it. A step
 that is configured as warn-only (`ci.audit_warn`) reports without failing: `warning:
 pip-audit (exit 1) — not blocking`.
 

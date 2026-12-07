@@ -28,8 +28,9 @@ func CheckBuildDir(workspaceRoot string, p protocol.Project, dependents ...strin
 		// dist/<env> (ADR 0081): the owner chose it when the app was added.
 		return protocol.Finding{}, false
 	}
-	config, outDir, ok := manifestfixes.LocateOutDir(filepath.Join(workspaceRoot, filepath.FromSlash(p.Root)))
-	if !ok {
+	config, outDir, located := manifestfixes.LocateOutDir(filepath.Join(workspaceRoot, filepath.FromSlash(p.Root)))
+	app := discovery.BuildsLikeApp(p.Kind, p.Stack == discovery.VSCodeExtensionStack || isExtension(workspaceRoot, p))
+	if !located && !app {
 		return protocol.Finding{}, false
 	}
 	resolved := path.Clean(path.Join(p.Root, filepath.ToSlash(outDir)))
@@ -37,12 +38,28 @@ func CheckBuildDir(workspaceRoot string, p protocol.Project, dependents ...strin
 	if config == "" {
 		source = p.Root + "/package.json"
 	}
-	if !discovery.BuildsLikeApp(p.Kind, p.Stack == discovery.VSCodeExtensionStack || isExtension(workspaceRoot, p)) {
+	if !app {
 		return checkLibraryBuildDir(workspaceRoot, p, config, outDir, resolved, source)
 	}
 	remedy := "set compilerOptions.outDir to \"" + protocol.BuildDirFromProject(p.Root) + "\", and point package.json's main, types and start script there"
 	if config == "" {
 		remedy = "pass --outDir \"" + protocol.BuildDirFromProject(p.Root) + "\" in the build script, and point package.json's main, types and start script there"
+	}
+	main, mainInSource := appMainInSource(workspaceRoot, p)
+	if !located {
+		// No outDir smith can read (an extended tsconfig, another bundler):
+		// main still shows where the app expects its build.
+		if !mainInSource {
+			return protocol.Finding{}, false
+		}
+		return protocol.Finding{
+			Check: p.Name + " compiles into " + protocol.ProjectBuildDir(p.Root), Project: p.Name,
+			Problem: "package.json main leads to " + main + ", not " + protocol.ProjectBuildDir(p.Root),
+			Detail:  p.Root + "/package.json main leads to " + main + ", inside the source tree",
+			Remedy:  "build into " + protocol.ProjectBuildDir(p.Root) + ": " + remedy,
+			Warning: true,
+			Fix:     manifestfixes.StandardAppBuildFix(workspaceRoot, p),
+		}, true
 	}
 	finding := protocol.Finding{
 		Check: p.Name + " compiles into " + protocol.ProjectBuildDir(p.Root), Project: p.Name, OK: protocol.InBuildDir(resolved),
@@ -61,11 +78,46 @@ func CheckBuildDir(workspaceRoot string, p protocol.Project, dependents ...strin
 		if refusal != "" {
 			finding.Remedy = "smith does not move this build for you, because " + refusal + ". To move it by hand: " + remedy
 		}
-		// A build that works where it is is a warning; a cache that restores
-		// nothing, or an app smith can move, is a failure.
-		finding.Warning = !broken && refusal != ""
+		// An app that builds in its own folder still runs: it does not follow
+		// the standard, so it is a warning. A cache that restores nothing is a
+		// failure.
+		finding.Warning = !broken
+	} else if mainInSource {
+		// The build goes to dist/, but main still reads the old folder.
+		finding.OK = false
+		finding.Warning = true
+		finding.Problem = "package.json main leads to " + main + ", not " + protocol.ProjectBuildDir(p.Root)
+		finding.Detail = p.Root + "/package.json main leads to " + main + ", inside the source tree, but the build writes " + resolved
+		finding.Remedy = "point package.json's main at the build in \"" + protocol.BuildDirFromProject(p.Root) + "\""
+	}
+	if !finding.OK && finding.Fix == nil {
+		// No move smith can make in place: offer the standard layout, with a
+		// .pre-smith copy of each file it replaces (ADR 0110).
+		finding.Fix = manifestfixes.StandardAppBuildFix(workspaceRoot, p)
 	}
 	return finding, true
+}
+
+// appMainInSource reports the workspace-relative file that an app's
+// package.json main names, and whether it is a built JavaScript file inside
+// the project's own folder instead of the workspace's dist (ADR 0102).
+//
+// Parameters: workspaceRoot is the workspace folder; p is the app.
+// Returns: the resolved main ("" when unset) and true when it is in the source tree.
+func appMainInSource(workspaceRoot string, p protocol.Project) (string, bool) {
+	raw, err := os.ReadFile(filepath.Join(workspaceRoot, filepath.FromSlash(p.Root), "package.json"))
+	if err != nil {
+		return "", false
+	}
+	var pkg struct {
+		Main string `json:"main"`
+	}
+	if json.Unmarshal(raw, &pkg) != nil || pkg.Main == "" {
+		return "", false
+	}
+	resolved := path.Clean(path.Join(p.Root, filepath.ToSlash(pkg.Main)))
+	built := slices.Contains([]string{".js", ".cjs", ".mjs"}, path.Ext(resolved))
+	return resolved, built && manifestfixes.InsideProject(p.Root, resolved) && !protocol.InBuildDir(resolved)
 }
 
 // checkLibraryBuildDir is the check of a library or package: its build stays
