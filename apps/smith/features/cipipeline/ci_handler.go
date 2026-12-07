@@ -70,6 +70,9 @@ The generated pipelines call these phases, so CI runs exactly what you can run l
 		if phase == "setup" {
 			phaseCmd.Flags().BoolVar(&assets, "assets", false, "install for the assets job: leave out the projects whose [release] install is false")
 		}
+		if phase == "audit" {
+			phaseCmd.Flags().BoolVar(&run.NoCache, "no-cache", false, "run every audit step, even when the same lock files passed today: the advisory database is not in the cache key")
+		}
 		if phase == "release" {
 			phaseCmd.Flags().StringSliceVar(&run.Manual.Bumps, "bump", nil, "release a package with this bump: <project>=patch|minor|major (a manual release from the CI provider's input)")
 			phaseCmd.Flags().BoolVar(&run.Manual.Force, "force", false, "with --bump: release a package although no commit releases it (the same code under a new version)")

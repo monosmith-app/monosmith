@@ -154,3 +154,31 @@ func TestNPMLookupAndFetchable(t *testing.T) {
 		t.Fatal("an empty answer is a missing version")
 	}
 }
+
+// An Azure Artifacts feed: npm view prints an array, and the tarball refuses
+// HEAD with 405 but serves a ranged GET.
+func TestNPMLookupAndFetchableOnARegistryThatRefusesHead(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path != "/a.tgz":
+			http.NotFound(w, r)
+		case r.Method == http.MethodHead:
+			w.WriteHeader(http.StatusMethodNotAllowed)
+		case r.Header.Get("Range") == "bytes=0-0":
+			w.WriteHeader(http.StatusPartialContent)
+		default:
+			t.Errorf("a whole tarball was asked for: %s %v", r.Method, r.Header)
+		}
+	}))
+	defer srv.Close()
+	n := NPM{Output: func(string, []string) (string, error) {
+		return `[{"version":"0.9.0","dist.tarball":"x"},{"version":"1.0.0","dist.tarball":"` + srv.URL + `/a.tgz"}]`, nil
+	}}
+	found, url := n.Lookup("a", "1.0.0")
+	if !found || url != srv.URL+"/a.tgz" {
+		t.Fatalf("the array's entry of the version: found %v url %q", found, url)
+	}
+	if !n.Fetchable(url) || n.Fetchable(srv.URL+"/b.tgz") {
+		t.Fatal("a 405 on HEAD falls back to a ranged GET, and a missing tarball stays missing")
+	}
+}

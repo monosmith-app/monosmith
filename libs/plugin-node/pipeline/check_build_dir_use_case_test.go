@@ -121,7 +121,54 @@ func TestALibraryBuildsInsideItsOwnFolder(t *testing.T) {
 	write("apps/tool/tsconfig.json", `{"compilerOptions": {"outDir": "dist"}}`)
 	write("apps/tool/package.json", `{"name": "tool", "scripts": {"build": "tsc"}}`)
 	app, _ := CheckBuildDir(ws, protocol.Project{Name: "tool", Root: "apps/tool", Kind: protocol.ProjectApp, Tasks: builds})
-	if app.OK || app.Warning {
-		t.Errorf("an app still builds into the workspace's dist, and one smith can move is a failure: %+v", app)
+	if app.OK || !app.Warning || app.Fix == nil {
+		t.Errorf("an app still builds into the workspace's dist, and one that builds in its own folder is a warning with a fix: %+v", app)
+	}
+}
+
+// The layout of a function app that passed doctor: the build script names a
+// release tsconfig that writes under dist/, while main and the host read the
+// project's own dist.
+func TestAnAppWhoseMainReadsItsOwnFolderIsAWarningWithTheStandardFix(t *testing.T) {
+	ws := t.TempDir()
+	write := func(rel, body string) {
+		p := filepath.Join(ws, filepath.FromSlash(rel))
+		_ = os.MkdirAll(filepath.Dir(p), 0o755)
+		_ = os.WriteFile(p, []byte(body), 0o644)
+	}
+	write("apps/api/tsconfig.json", `{"extends": "../../tsconfig.base.json", "compilerOptions": {"rootDir": "src", "paths": {"@x/*": ["./src/x/*"]}}, "include": ["src"]}`)
+	write("apps/api/tsconfig.build.json", `{"extends": "./tsconfig.json", "compilerOptions": {"outDir": "./dist", "sourceMap": false}, "tsc-alias": {"resolveFullPaths": true}}`)
+	write("apps/api/tsconfig.release.json", `{"extends": "./tsconfig.build.json", "compilerOptions": {"outDir": "../../dist/apps/api/dist"}}`)
+	write("apps/api/package.json", `{"name": "api", "main": "dist/functions.js", "scripts": {"build": "tsc -p tsconfig.release.json && tsc-alias -p tsconfig.release.json", "build:dev": "tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json", "start": "func start"}}`)
+	api := protocol.Project{Name: "api", Root: "apps/api", Kind: protocol.ProjectApp, Tasks: map[string]protocol.Task{"build": {}}}
+
+	f, ok := CheckBuildDir(ws, api)
+	if !ok || f.OK || !f.Warning || !strings.Contains(f.Problem, "apps/api/dist/functions.js") || f.Fix == nil {
+		t.Fatalf("main in the source tree is a warning with a fix: %+v", f)
+	}
+	edits := map[string]protocol.FileEdit{}
+	for _, e := range f.Fix.Files {
+		edits[e.Path] = e
+	}
+	if !edits["apps/api/tsconfig.release.json"].Delete || edits["apps/api/tsconfig.release.json.pre-smith"].Content == "" || edits["apps/api/tsconfig.build.json.pre-smith"].Content == "" {
+		t.Errorf("the replaced files are kept as .pre-smith and the release tsconfig goes: %+v", f.Fix.Files)
+	}
+	build := edits["apps/api/tsconfig.build.json"].Content
+	if strings.Contains(build, "outDir") || !strings.Contains(build, `"resolveFullPaths": true`) {
+		t.Errorf("the standard build tsconfig names no folder and keeps tsc-alias:\n%s", build)
+	}
+	pkg := edits["apps/api/package.json"].Content
+	for _, want := range []string{
+		`"main": "../../dist/apps/api/functions.js"`,
+		`"build": "tsc -p tsconfig.build.json --outDir ../../dist/apps/api && tsc-alias -p tsconfig.build.json --outDir ../../dist/apps/api"`,
+		`"build:dev": "tsc -p tsconfig.build.json --outDir ../../dist/apps/api && tsc-alias -p tsconfig.build.json --outDir ../../dist/apps/api"`,
+		`"start": "func start"`,
+	} {
+		if !strings.Contains(pkg, want) {
+			t.Errorf("package.json lacks %s:\n%s", want, pkg)
+		}
+	}
+	if _, touched := edits["apps/api/tsconfig.json"]; touched {
+		t.Error("tsconfig.json keeps the project's own options")
 	}
 }

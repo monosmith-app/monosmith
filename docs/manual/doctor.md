@@ -150,10 +150,29 @@ choose "move", the review shows every changed line before anything is written:
 The old folder stays on disk, and ignore rules for it stay. Nothing is committed unless you pass
 `--commit` (or set `commit_operations = true`); a committed fix is undone with `smith undo`.
 
-Doctor refuses the move, and says why, when it cannot be made safe. The finding then becomes a
-warning, not a failure, because the build still works: it names the reason and the manual steps, and
-doctor stays green. It stays a failure only when something is broken now, for example a build task
-that caches a folder the build never writes. The answer "leave it as it is" ends at once with
+An app that builds or runs from its own folder is a warning, not a failure: it works, but it does
+not follow the standard ([ADR 0113](../architecture/decisions/0113-an-app-that-builds-in-its-own-folder-is-a-warning-with-the-standard-layout-as-fix.md)).
+Doctor also reads the app's `package.json` `main`. A built file (`.js`, `.cjs`, `.mjs`) inside the
+project folder is reported, also when the `build` script names a tsconfig that writes under `dist/`,
+or when doctor cannot find the output folder.
+
+Doctor refuses the move, and says why, when it cannot be made safe. The finding then names the
+reason and the manual steps, and doctor stays green. It is a failure only when something is broken
+now, for example a build task that caches a folder the build never writes.
+
+When smith cannot move an app's build in place, the fix gives the app the standard layout instead:
+
+- each `tsconfig.<name>.json` that sets `outDir` is kept as `<file>.pre-smith` (`-2` and up when a
+  copy is there)
+- `tsconfig.build.json` takes smith's standard content and keeps its `tsc-alias` options; any other
+  such file (`tsconfig.release.json`) is removed, and the scripts that named it name
+  `tsconfig.build.json`
+- every `tsc` and `tsc-alias` command on `tsconfig.build.json` passes `--outDir ../../dist/<dir>`
+- `main`, `types` and the scripts that read the old folder follow the build
+- `tsconfig.json` keeps its own options (`paths`, `lib`, `types`)
+
+Options that only the replaced files had (an `exclude` of a test folder, emit options) are in the
+`.pre-smith` copy: merge back what the app needs. The answer "leave it as it is" ends at once with
 "Left as it is.": no review, no question.
 
 - another project imports this one by name and its `main`, `types` or `exports` lead into the

@@ -37,7 +37,8 @@ type AssetsRun struct {
 	// Manual is set when a person started the release by hand (the release phase).
 	Manual ManualRelease
 	// NoCache runs every task of the verify phase, even when a cached result
-	// exists: a clean CI agent has no cache.
+	// exists: a clean CI agent has no cache. In the audit phase it runs every
+	// step instead of replaying a verdict of the same lock files and day.
 	NoCache bool
 }
 
@@ -154,7 +155,9 @@ func runPhase(ctx context.Context, s *session.Session, phase string, assets bool
 		var remembered *verdicts
 		intro := setupIntro(s, c, steps)
 		if phase == "audit" {
-			remembered = openVerdicts(s)
+			if !run.NoCache {
+				remembered = openVerdicts(s)
+			}
 			intro = auditIntro(s, steps)
 		}
 		if phase == "setup" {

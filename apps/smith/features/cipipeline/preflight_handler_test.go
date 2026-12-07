@@ -18,7 +18,7 @@ func TestPreflightRunsTheCIGatesInOrderAndStopsAtTheFirstFailure(t *testing.T) {
 		}
 		return nil
 	})
-	if !errors.Is(err, ErrPreflight) || len(ran) != 1 || ran[0] != "ci audit" {
+	if !errors.Is(err, ErrPreflight) || len(ran) != 1 || ran[0] != "ci audit --no-cache" {
 		t.Fatalf("ran %v, err %v", ran, err)
 	}
 	if !strings.Contains(out.String(), "audit failed") || !strings.Contains(out.String(), "smith ci audit") {
@@ -33,7 +33,7 @@ func TestPreflightPassesWhenEveryGatePasses(t *testing.T) {
 		ran = append(ran, strings.Join(argv, " "))
 		return nil
 	})
-	want := []string{"ci setup", "ci audit", "verify --no-cache", "release --dry-run"}
+	want := []string{"ci setup", "ci audit --no-cache", "verify --no-cache", "release --dry-run"}
 	if err != nil || strings.Join(ran, "|") != strings.Join(want, "|") {
 		t.Fatalf("ran %v, err %v", ran, err)
 	}

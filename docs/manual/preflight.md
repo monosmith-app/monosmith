@@ -6,7 +6,7 @@ command that repeats it.
 
 | Step | Command | What it checks |
 |---|---|---|
-| audit | `smith ci audit` | known vulnerabilities in every dependency of the lock files |
+| audit | `smith ci audit --no-cache` | known vulnerabilities in every dependency of the lock files, asked again each time: a result from earlier the same day is never replayed |
 | verify | `smith verify` | boundaries, lint, typecheck, test and build |
 | release preview | `smith release --dry-run` | what the release would version; nothing changes |
 
