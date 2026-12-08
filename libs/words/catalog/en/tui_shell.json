@@ -74,6 +74,8 @@
   "tui.detail.more": "More",
   "tui.detail.change_kind": "Change kind…",
   "tui.detail.change_kind_hint": "make it an app, a lib or a package; the plan comes first (smith kind)",
+  "tui.detail.standardize": "Standardise configuration…",
+  "tui.detail.standardize_hint": "bring its configuration files to smith's standard, keeping its own options in smith.toml; the plan comes first (smith standardize)",
   "tui.detail.eject": "Eject a tool's configuration…",
   "tui.detail.eject_hint": "copy smith's default configuration of a tool into the repository, to own and edit it (smith eject)",
   "tui.detail.make_it_a_tauri_app": "Make it a Tauri desktop app…",

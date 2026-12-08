@@ -292,6 +292,8 @@
   "commands.proj.plugins.title": "Language and tool support (Plugins)…",
   "commands.proj.plugins.hint": "choose which built-in plugins are on; press 6 to search for more",
   "commands.proj.plugins.guide": "Manage plugins",
+  "commands.proj.standardize.title": "Standardise configuration (Standardize)…",
+  "commands.proj.standardize.hint": "smith standardize: bring config files to smith's standard, keeping each project's own options in smith.toml",
   "commands.proj.upgrade.title": "Update smith's own files (Upgrade workspace)…",
   "commands.proj.upgrade.hint": "smith upgrade: migrate smith.toml, regenerate what smith owns",
   "commands.proj.plugin-search.title": "Find a plugin in the marketplace…",

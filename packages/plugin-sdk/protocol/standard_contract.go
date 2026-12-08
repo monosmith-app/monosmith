@@ -43,8 +43,20 @@ type StandardFileContent struct {
 	Mode string `json:"mode"`
 	// Content is the whole file, for StandardFile.
 	Content string `json:"content,omitempty"`
-	// Format is "json" or "toml", for StandardKeys.
+	// Format is "json" or "toml", for StandardKeys. For StandardFile, "json"
+	// says the content is a JSON object: the host then merges the options the
+	// project records in smith.toml ([projects.<name>.config."<file>"]) and
+	// compares by value, not by text (ADR 0114).
 	Format string `json:"format,omitempty"`
+	// Owned are the dotted key paths ("compilerOptions.outDir") that the build
+	// command owns, for a JSON StandardFile: the file keeps the values it has
+	// there, and they are neither recorded nor lost.
+	Owned []string `json:"owned,omitempty"`
+	// Recordable are the dotted key paths ("compilerOptions.lib") that hold a
+	// choice of the project, for a JSON StandardFile: a value the file has
+	// there that the standard lacks is recorded in smith.toml and kept. Any
+	// other key that differs is lost when the standard replaces the file.
+	Recordable []string `json:"recordable,omitempty"`
 	// Table is the TOML table that holds the keys ("tool.pytest.ini_options");
 	// empty for the top level and for JSON.
 	Table string `json:"table,omitempty"`

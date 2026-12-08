@@ -1,18 +1,24 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "composite": false,
+    "rewriteRelativeImportExtensions": true,
+    "types": [
+      "vscode",
+      "node"
+    ],
     "declarationMap": false,
+    "composite": false,
+    "noEmit": true,
     "emitDeclarationOnly": false,
-    "target": "es2023",
-    "lib": ["es2023"],
+    "lib": [
+      "es2023"
+    ],
     "module": "preserve",
     "moduleResolution": "bundler",
-    "noEmit": true,
     "allowImportingTsExtensions": true,
-    "verbatimModuleSyntax": true,
-    "forceConsistentCasingInFileNames": true,
-    "types": ["vscode", "node"]
+    "verbatimModuleSyntax": true
   },
-  "include": ["src"]
+  "include": [
+    "src"
+  ]
 }

@@ -4780,8 +4780,14 @@ public sealed record StandardFileContent : IProtocolValue<StandardFileContent>
     /// <summary>Content is the whole file, for StandardFile.</summary>
     public string Content { get; init; } = string.Empty;
 
-    /// <summary>Format is "json" or "toml", for StandardKeys.</summary>
+    /// <summary>Format is "json" or "toml", for StandardKeys. For StandardFile, "json" says the content is a JSON object: the host then merges the options the project records in smith.toml ([projects.&lt;name&gt;.config."&lt;file&gt;"]) and compares by value, not by text (ADR 0114).</summary>
     public string Format { get; init; } = string.Empty;
+
+    /// <summary>Owned are the dotted key paths ("compilerOptions.outDir") that the build command owns, for a JSON StandardFile: the file keeps the values it has there, and they are neither recorded nor lost.</summary>
+    public IReadOnlyList<string> Owned { get; init; } = [];
+
+    /// <summary>Recordable are the dotted key paths ("compilerOptions.lib") that hold a choice of the project, for a JSON StandardFile: a value the file has there that the standard lacks is recorded in smith.toml and kept. Any other key that differs is lost when the standard replaces the file.</summary>
+    public IReadOnlyList<string> Recordable { get; init; } = [];
 
     /// <summary>Table is the TOML table that holds the keys ("tool.pytest.ini_options"); empty for the top level and for JSON.</summary>
     public string Table { get; init; } = string.Empty;
@@ -4803,6 +4809,8 @@ public sealed record StandardFileContent : IProtocolValue<StandardFileContent>
             Mode = StringValue(Member(map, "mode"), Join(path, "mode")),
             Content = StringValue(Member(map, "content"), Join(path, "content")),
             Format = StringValue(Member(map, "format"), Join(path, "format")),
+            Owned = ListOf(Member(map, "owned"), Join(path, "owned"), StringValue),
+            Recordable = ListOf(Member(map, "recordable"), Join(path, "recordable"), StringValue),
             Table = StringValue(Member(map, "table"), Join(path, "table")),
             Keys = MapOf(Member(map, "keys"), Join(path, "keys"), (value1, path1) => AnyValue(value1, path1), keepNull: true),
             Reason = StringValue(Member(map, "reason"), Join(path, "reason")),
@@ -4831,6 +4839,16 @@ public sealed record StandardFileContent : IProtocolValue<StandardFileContent>
         {
             writer.Property("format");
             writer.String(Format);
+        }
+        if (Owned is { Count: > 0 })
+        {
+            writer.Property("owned");
+            MessageWritingAlgorithm.List(writer, Owned, (builder1, item1) => builder1.String(item1));
+        }
+        if (Recordable is { Count: > 0 })
+        {
+            writer.Property("recordable");
+            MessageWritingAlgorithm.List(writer, Recordable, (builder1, item1) => builder1.String(item1));
         }
         if (Table.Length > 0)
         {

@@ -14,6 +14,7 @@ import (
 const (
 	formKind     = "kind"
 	formEject    = "eject"
+	formStandard = "standardize"
 	formTauriAdd = "tauri add" // words:literal
 )
 
@@ -41,12 +42,16 @@ func (s Shell) projectFormActions(p projectlist.Project) []detail.Action {
 }
 
 // projectMoreActions are the last buttons under More in the detail of a
-// project: what changes the project as a whole, used rarely. Each one asks
+// project: what changes the project as a whole, used rarely (change its kind,
+// standardize its configuration, eject a tool's, remove it). Each one asks
 // before it changes anything.
 func (s Shell) projectMoreActions() []detail.Action {
 	var out []detail.Action
 	if s.hasForm(formKind) {
 		out = append(out, detail.Action{ID: "x:kind", Label: words.Say("tui.detail.change_kind"), Hint: words.Say("tui.detail.change_kind_hint"), Disabled: s.running()})
+	}
+	if s.hasForm(formStandard) {
+		out = append(out, detail.Action{ID: "x:standardize", Label: words.Say("tui.detail.standardize"), Hint: words.Say("tui.detail.standardize_hint"), Disabled: s.running()})
 	}
 	if s.hasForm(formEject) {
 		out = append(out, detail.Action{ID: "x:eject", Label: words.Say("tui.detail.eject"), Hint: words.Say("tui.detail.eject_hint"), Disabled: s.running()})

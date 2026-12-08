@@ -143,3 +143,34 @@ inputs = [
 
 [cache]
 remote = "s3://smith-cache/monosmith"
+
+[projects.jest-preset.config."tsconfig.json"]
+include = ["src/**/*.spec.ts"]
+
+[projects.jest-preset.config."tsconfig.json".compilerOptions]
+lib = ["ES2023"]
+types = ["node", "jest"]
+allowJs = true
+checkJs = false
+module = "commonjs"
+moduleResolution = "bundler"
+esModuleInterop = true
+allowSyntheticDefaultImports = true
+
+[projects.plugin-sdk-ts.config."tsconfig.json"]
+include = ["src", "tools", "integration", "vitest.config.ts"]
+
+[projects.plugin-sdk-ts.config."tsconfig.json".compilerOptions]
+lib = ["es2023"]
+module = "nodenext"
+moduleResolution = "nodenext"
+verbatimModuleSyntax = true
+erasableSyntaxOnly = true
+
+[projects.vscode.config."tsconfig.json".compilerOptions]
+lib = ["es2023"]
+types = ["vscode", "node"]
+module = "preserve"
+moduleResolution = "bundler"
+allowImportingTsExtensions = true
+verbatimModuleSyntax = true

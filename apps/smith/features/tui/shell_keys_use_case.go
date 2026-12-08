@@ -369,6 +369,8 @@ func (s *Shell) activateSelection(action string) tea.Cmd {
 		return s.revealRun()
 	case "kind":
 		return s.openPresentedForm(formKind, s.projectNames())
+	case "standardize":
+		return s.openPresentedForm(formStandard, s.projectNames())
 	case "eject":
 		return s.openPresentedForm(formEject, nil)
 	case "tauri-add":

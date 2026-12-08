@@ -340,6 +340,13 @@ only gets the keys it needs. It changes your files, so `--yes` alone never appli
 in a terminal, or name it with `--only`. To keep your files, add the `[[doctor.accept]]` entry the
 remedy prints ([ADR 0110](../architecture/decisions/0110-a-plugin-gives-the-standard-configuration-of-a-converted-project.md)).
 
+A project's tsconfig is compared after smith fits it: the keys the build owns (`outDir`,
+`declaration`, `noEmit` and the like) stay, and the project's own choices (`lib`, `types`, `jsx`,
+`paths` and the like) are recorded in `smith.toml`, so they are not a difference. The warning says
+what the standard records and what it drops. When a file records or drops keys, the fix runs
+`smith standardize <project> --yes`, which shows the same plan and verifies the project after
+([`smith standardize`](standardize.md), [ADR 0114](../architecture/decisions/0114-smith-standardize-makes-every-project-config-the-stack-standard-plus-recorded-options.md)).
+
 After the fixes, smith lists the `.pre-smith` copies they kept. In a terminal it asks whether to
 delete them, and the default keeps them. With `--yes`, or without a terminal, smith keeps them and
 tells you to delete them. The Health view of `smith ui` asks the same question after a fix, with

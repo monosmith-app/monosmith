@@ -155,7 +155,7 @@ func PluginChecks(s *session.Session, only map[string]bool) []Finding {
 			add(c.Info.Plugin.Name, protocol.Finding{Check: "plugin " + c.Info.Plugin.Name + " answers workspace/join", Area: doctorchecks.AreaConfig, Problem: "plugin " + c.Info.Plugin.Name + " did not say whether its projects are joined to its workspace: " + err.Error(), Detail: err.Error(), Remedy: "report this to the plugin's maintainers"})
 		}
 		add(c.Info.Plugin.Name, joins...)
-		standard, err := projectstandard.Ask(s.Root, c, own)
+		standard, err := projectstandard.Ask(s.Root, c, own, projectstandard.RecordedOf(s.Config))
 		if err != nil {
 			add(c.Info.Plugin.Name, protocol.Finding{Check: "plugin " + c.Info.Plugin.Name + " answers project/standard", Area: doctorchecks.AreaConfig, Problem: "plugin " + c.Info.Plugin.Name + " did not give smith's standard files: " + err.Error(), Detail: err.Error(), Remedy: "report this to the plugin's maintainers", Warning: true})
 		}

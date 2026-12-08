@@ -82,6 +82,21 @@ Usage: `smith tools <command> [flags]`
 
 <!-- smith:end tools -->
 
+`smith tools engine`:
+
+<!-- smith:begin tools engine -->
+Show the container engine and choose the one this machine uses (docker, podman, nerdctl)
+
+Usage: `smith tools engine [docker|podman|nerdctl|auto|<program>]`
+
+| Argument | Required | Meaning |
+|---|---|---|
+| `docker\|podman\|nerdctl\|auto\|<program>` | no |  |
+
+No flags.
+
+<!-- smith:end tools engine -->
+
 ## Exit codes
 
 0; 1 outside a workspace.

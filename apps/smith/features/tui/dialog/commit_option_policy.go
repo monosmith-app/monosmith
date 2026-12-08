@@ -13,7 +13,7 @@ var CommitLabel = words.Say("dialog.commit.label")
 // both ("config set").
 var committing = []string{
 	"adopt", "new", "add", "remove", "convert", "upgrade", "swap", "derive",
-	"install", "uninstall", "sync", "up", "kind", "bootstrap", "architecture",
+	"install", "uninstall", "sync", "up", "kind", "standardize", "bootstrap", "architecture",
 	"environments add", "environments remove", "tauri add", // words:literal
 	"config set", "config unset", "plugin enable", "plugin disable", // words:literal
 }

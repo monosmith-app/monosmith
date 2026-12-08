@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/monosmith-app/monosmith/libs/plugin-node/tsconfigchain"
@@ -45,117 +44,93 @@ func BuildTsconfig(testSuffix string) string {
 `
 }
 
-// emitOptions are compiler options that only say where and what the build
-// writes. The standard leaves them to the build command and the base, so a
-// tsconfig.json that differs from it only by them compiles the code the same.
-var emitOptions = []string{"declaration", "declarationMap", "sourceMap", "tsBuildInfoFile", "incremental"}
-
-// ReplaceableTsconfig says whether a project's tsconfig.json can become the
-// standard without changing how its code compiles: it extends the workspace's
-// base, compiles src, and sets no compiler option but those the standard sets
-// the same way, emit options, and outDir when the build passes --outDir.
-// A browser project (jsx, the DOM), a project with paths, references or an
-// option of its own (strict, target, ...) keeps its file.
-//
-// Parameters: dir is the project folder, workspace-relative; raw is its
-// tsconfig.json; build is its build script ("" for none).
-func ReplaceableTsconfig(dir string, raw []byte, build string) bool {
-	clean := jsondoc.StripComments(raw)
-	var doc map[string]json.RawMessage
-	if json.Unmarshal(clean, &doc) != nil {
-		return false
-	}
-	for key, value := range doc {
-		switch key {
-		case "$schema", "compilerOptions":
-		case "extends":
-			var s string
-			if json.Unmarshal(value, &s) != nil || s != tsconfigchain.Extends(dir, tsconfigchain.Base) {
-				return false
-			}
-		case "include":
-			if !sourcesOnly(value) {
-				return false
-			}
-		case "exclude":
-			if !buildFoldersOnly(value) {
-				return false
-			}
-		default:
-			return false
-		}
-	}
-	if _, ok := doc["extends"]; !ok {
-		return false
-	}
-	var options map[string]json.RawMessage
-	if raw, ok := doc["compilerOptions"]; ok && json.Unmarshal(raw, &options) != nil {
-		return false
-	}
-	for key, value := range options {
-		var s string
-		var b bool
-		var list []string
-		switch {
-		case key == "rootDir":
-			if json.Unmarshal(value, &s) != nil || strings.TrimPrefix(strings.TrimSuffix(s, "/"), "./") != "src" {
-				return false
-			}
-		case key == "rewriteRelativeImportExtensions":
-			if json.Unmarshal(value, &b) != nil || !b {
-				return false
-			}
-		case key == "types":
-			if json.Unmarshal(value, &list) != nil || !slices.Equal(list, []string{"node"}) {
-				return false
-			}
-		case key == "outDir":
-			if build != "" && !strings.Contains(build, "--outDir") {
-				return false
-			}
-		case slices.Contains(emitOptions, key):
-		default:
-			return false
-		}
-	}
-	return true
+// ownedOptions are the tsconfig keys that say where and what the build writes.
+// The build command owns them: a standardized file keeps them as it has them
+// (ADR 0114).
+var ownedOptions = []string{
+	"compilerOptions.outDir", "compilerOptions.declaration", "compilerOptions.declarationMap",
+	"compilerOptions.sourceMap", "compilerOptions.inlineSourceMap", "compilerOptions.inlineSources",
+	"compilerOptions.tsBuildInfoFile", "compilerOptions.incremental", "compilerOptions.composite",
+	"compilerOptions.noEmit", "compilerOptions.emitDeclarationOnly", "compilerOptions.removeComments",
+	"compilerOptions.rootDir",
 }
 
-// ReplaceableBuildTsconfig says whether a project's tsconfig.build.json can
-// become the standard: it extends ./tsconfig.json and only leaves tests out,
-// with at most emit options of its own.
-func ReplaceableBuildTsconfig(raw []byte) bool {
-	var doc map[string]json.RawMessage
-	if json.Unmarshal(jsondoc.StripComments(raw), &doc) != nil {
-		return false
+// recordableOptions are the tsconfig keys that hold a choice of the project:
+// the libraries and types it compiles against, JSX, module paths, the files it
+// compiles. A standardized file keeps them, and smith.toml records them.
+// Every other key a project sets the standard drops: the workspace's base
+// gives the target, the module system and the strictness.
+var recordableOptions = []string{
+	"include", "exclude", "files", "references",
+	"compilerOptions.lib", "compilerOptions.types", "compilerOptions.typeRoots",
+	"compilerOptions.jsx", "compilerOptions.jsxImportSource",
+	"compilerOptions.paths", "compilerOptions.baseUrl",
+	"compilerOptions.allowJs", "compilerOptions.checkJs", "compilerOptions.resolveJsonModule",
+	"compilerOptions.experimentalDecorators", "compilerOptions.emitDecoratorMetadata",
+	"compilerOptions.plugins",
+	// How the code runs: a bundler, CommonJS or Node's type stripping each need
+	// their own module settings, so they are the project's choice.
+	"compilerOptions.module", "compilerOptions.moduleResolution",
+	"compilerOptions.allowImportingTsExtensions", "compilerOptions.rewriteRelativeImportExtensions",
+	"compilerOptions.verbatimModuleSyntax", "compilerOptions.erasableSyntaxOnly",
+	"compilerOptions.esModuleInterop", "compilerOptions.allowSyntheticDefaultImports",
+}
+
+// bundlers are the packages of a project whose tsconfig is its framework's
+// (a Vite, Next or Angular app, an Electron app). Their toolchains give that
+// standard; the typescript stack's would break them.
+var bundlers = []string{
+	"vite", "next", "nuxt", "astro", "@angular/core", "react-scripts", "webpack",
+	"electron", "@sveltejs/kit", "expo", "react-native", "parcel", "@remix-run/dev",
+}
+
+// Bundled says whether a project's package.json depends on a bundler or a
+// framework that owns its tsconfig.
+//
+// Parameters: pkg is the project's package.json.
+// Returns: true when it does, or when the file does not parse.
+func Bundled(pkg []byte) bool {
+	var m struct {
+		Dependencies    map[string]string `json:"dependencies"`
+		DevDependencies map[string]string `json:"devDependencies"`
 	}
-	for key, value := range doc {
-		switch key {
-		case "$schema", "exclude":
-		case "extends":
-			var s string
-			if json.Unmarshal(value, &s) != nil || strings.TrimPrefix(s, "./") != TsconfigJSON {
-				return false
-			}
-		case "include":
-			if !sourcesOnly(value) {
-				return false
-			}
-		case "compilerOptions":
-			var options map[string]json.RawMessage
-			if json.Unmarshal(value, &options) != nil {
-				return false
-			}
-			for k := range options {
-				if !slices.Contains(emitOptions, k) && k != "outDir" {
-					return false
-				}
-			}
-		default:
-			return false
+	if json.Unmarshal(pkg, &m) != nil {
+		return true
+	}
+	for _, name := range bundlers {
+		if _, ok := m.Dependencies[name]; ok {
+			return true
+		}
+		if _, ok := m.DevDependencies[name]; ok {
+			return true
 		}
 	}
-	return true
+	return false
+}
+
+// sameSources gives the standard the project's own "include" when it names
+// only src, and its "exclude" when it names only build folders: they compile
+// the same files, so they are no difference.
+func sameSources(standard string, raw []byte) string {
+	var have map[string]json.RawMessage
+	if json.Unmarshal(jsondoc.StripComments(raw), &have) != nil {
+		return standard
+	}
+	doc, err := jsondoc.ParseDocument([]byte(standard))
+	if err != nil {
+		return standard
+	}
+	changed := false
+	if v, ok := have["include"]; ok && sourcesOnly(v) {
+		changed = doc.SetJSON("include", v) == nil || changed
+	}
+	if v, ok := have["exclude"]; ok && buildFoldersOnly(v) {
+		changed = doc.SetJSON("exclude", v) == nil || changed
+	}
+	if !changed {
+		return standard
+	}
+	return string(doc.Bytes())
 }
 
 // nxLayout says whether the project keeps its build options in
