@@ -74,6 +74,7 @@ import (
 	"github.com/monosmith-app/monosmith/apps/smith/features/sandbox"
 	"github.com/monosmith-app/monosmith/apps/smith/features/scaffold"
 	"github.com/monosmith-app/monosmith/apps/smith/features/selfupdate"
+	"github.com/monosmith-app/monosmith/apps/smith/features/standardize"
 	"github.com/monosmith-app/monosmith/apps/smith/features/slicecheck"
 	"github.com/monosmith-app/monosmith/apps/smith/features/stackview"
 	"github.com/monosmith-app/monosmith/apps/smith/features/swapchoice"
@@ -143,7 +144,7 @@ already have), then build and doctor.`,
 	}
 	add("start", scaffold.NewCommand(version), scaffold.AddCommand(version), removeproject.RemoveCommand(version), swapchoice.Command(version), environments.Command(version), convert.Command(version), configedit.Command(projectFacts(version)), architecture.Command(version), upgrade.Command(version), adoption.Command(version), projectimport.Command(version), bootstrap.Command(), sandbox.Command())
 	add("work", taskrun.Commands(version)...)
-	add("work", selfupdate.Command(version), directlink.Command(version), toolinstall.Command(version), devservers.Command(version), derive.Command(version), operation.UndoCommand(), operation.CommitCommand(), eject.Command(version), kindchange.Command(version), tauriadd.Command(version))
+	add("work", selfupdate.Command(version), directlink.Command(version), toolinstall.Command(version), devservers.Command(version), derive.Command(version), operation.UndoCommand(), operation.CommitCommand(), eject.Command(version), kindchange.Command(version), standardize.Command(version), tauriadd.Command(version))
 	root.AddCommand(apptasks.FuncCommand(), apptasks.ElectronCommand(), declarationspecifiers.Command(), npmpack.Command(), npmprune.Command(), tauriprepare.Command(version), lockfilesync.Command(), npmaudit.Command(), npmdepscheck.Command(), pydepscheck.Command(), godepscheck.Command(), npmpolicy.Command(), pypolicy.Command(), rustpolicy.Command(), completioncommand.Command(plugintrust.Home()))
 	add("work", dependencies.Commands(version)...)
 	releaseCmd := release.Command(version)

@@ -295,6 +295,24 @@ Usage: `smith kind <project> <kind> [flags]`
 
 <!-- smith:end kind -->
 
+### smith standardize
+
+[Manual page](../manual/standardize.md)
+
+<!-- smith:begin standardize -->
+Bring projects' configuration files to smith's standard, keeping their own options in smith.toml
+
+Usage: `smith standardize [project...] [flags]`
+
+| Flag | Meaning | Default |
+|---|---|---|
+| `--commit` | commit the change as one operation so smith undo can revert it (nothing is committed without it) | off |
+| `--commit-anyway` | with --commit, commit even when the check of the new project fails (the files exist, a tool is missing) | off |
+| `--dry-run` | show the plan with a diff of every file; write nothing | off |
+| `-y, --yes` | do not ask for confirmation; without a terminal the change is made only with --yes | off |
+
+<!-- smith:end standardize -->
+
 ### smith tauri
 
 [Manual page](../manual/tauri.md)

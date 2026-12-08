@@ -149,6 +149,7 @@ const argumentMeanings = {
   'add|kind': '`app`, `lib` or `package`, or a combined kind such as `go-lib` (`smith kinds`)',
   'add|name': "the project's name, in kebab-case",
   'remove|project': 'the project to remove',
+  'standardize|project': 'the projects to standardize; with none, every project and the workspace root',
   'swap|project': 'the project whose decision changes',
   'swap|axis': 'the question to change: `test`, `lint` or `style` (`smith choices` lists the axes)',
   'swap|choice': "the answer that replaces the project's choice on the axis",

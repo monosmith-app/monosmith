@@ -18,6 +18,11 @@ const WorkspaceCheck = "the workspace" + CheckSuffix
 // folds them into one ("applies to 12 projects").
 const FixDescription = "use smith's standard configuration files (a replaced file is kept as <file>.pre-smith)"
 
+// StandardizeFixDescription is the description of the fix of a project whose
+// files hold options of their own: it runs smith standardize, which records
+// the project's choices in smith.toml and drops the rest (ADR 0114).
+const StandardizeFixDescription = "record the project's own options in smith.toml and use smith's standard configuration (smith standardize; a replaced file is kept as <file>.pre-smith)"
+
 // WorkspaceFixDescription is the description of the fix of the workspace's own
 // files.
 const WorkspaceFixDescription = "use smith's standard configuration in the workspace's root files"
@@ -60,12 +65,23 @@ func finding(check, project string, diffs []Difference) protocol.Finding {
 	if project != "" {
 		fix.Description, fix.AppliesTo = FixDescription, []string{project}
 	}
+	standardize := false
 	for _, d := range diffs {
 		files = append(files, d.Summary())
 		if d.File.Reason != "" && !contains(reasons, d.File.Reason) {
 			reasons = append(reasons, d.File.Reason)
 		}
-		fix.Files = append(fix.Files, d.Edits()...)
+		standardize = standardize || len(d.Record) > 0 || !d.Safe()
+	}
+	if standardize && project != "" {
+		// smith.toml takes the project's options, and each project's run
+		// reads it again, so folded fixes never write it from an old copy.
+		fix.Description = StandardizeFixDescription
+		fix.Steps = []protocol.FixStep{{Description: "standardize " + project + "'s configuration", Argv: []string{"smith", "standardize", project, "--yes"}}}
+	} else {
+		for _, d := range diffs {
+			fix.Files = append(fix.Files, d.Edits()...)
+		}
 	}
 	f.Warning = true
 	f.Problem = "differs from smith's standard: " + strings.Join(files, "; ")

@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
@@ -84,33 +86,32 @@ func TestBaseCompilerOptions(t *testing.T) {
 	}
 }
 
-func TestReplaceableTsconfig(t *testing.T) {
-	standard := ProjectTsconfig("libs/models")
-	if !ReplaceableTsconfig("libs/models", []byte(standard), "") {
-		t.Fatal("the standard itself is replaceable")
-	}
+func TestAProjectWithABundlerKeepsItsFrameworksTsconfig(t *testing.T) {
 	cases := map[string]bool{
-		`{"extends": "../../tsconfig.base.json", "compilerOptions": {"outDir": "dist", "declaration": true}, "include": ["src"]}`:   true,
-		`{"extends": "../../tsconfig.base.json", "compilerOptions": {"strict": false}, "include": ["src"]}`:                         false,
-		`{"extends": "../../tsconfig.base.json", "compilerOptions": {"jsx": "react-jsx"}}`:                                          false,
-		`{"extends": "../../tsconfig.base.json", "compilerOptions": {"paths": {"x": ["y"]}}}`:                                       false,
-		`{"extends": "@tsconfig/node20/tsconfig.json", "include": ["src"]}`:                                                         false,
-		`{"compilerOptions": {"rootDir": "src"}}`:                                                                                   false,
-		`{"extends": "../../tsconfig.base.json", "include": ["src", "scripts"]}`:                                                    false,
-		`{"extends": "../../tsconfig.base.json", "references": [{"path": "./tsconfig.lib.json"}]}`:                                  false,
-		`{"extends": "../../tsconfig.base.json", "compilerOptions": {"types": ["node", "jest"]}, "include": ["src"]}`:               false,
-		"{\n  // comments are fine: the copy keeps them\n  \"extends\": \"../../tsconfig.base.json\",\n  \"include\": [\"src\"]\n}": true,
+		`{"name": "lib"}`: false,
+		`{"name": "lib", "devDependencies": {"typescript": "^5"}}`: false,
+		`{"name": "web", "devDependencies": {"vite": "^7"}}`:       true,
+		`{"name": "site", "dependencies": {"next": "15"}}`:         true,
+		`{"name": "desk", "devDependencies": {"electron": "38"}}`:  true,
+		`not json`: true,
 	}
-	for raw, want := range cases {
-		if got := ReplaceableTsconfig("libs/models", []byte(raw), "tsc -p tsconfig.build.json --outDir ../../dist/libs/models"); got != want {
-			t.Errorf("%s: got %v", raw, got)
+	for pkg, want := range cases {
+		if got := Bundled([]byte(pkg)); got != want {
+			t.Errorf("%s: bundled %v, want %v", pkg, got, want)
 		}
-	}
-	if ReplaceableTsconfig("libs/models", []byte(`{"extends": "../../tsconfig.base.json", "compilerOptions": {"outDir": "dist"}}`), "tsc -p tsconfig.build.json") {
-		t.Error("a build that relies on the tsconfig's outDir keeps it")
 	}
 }
 
+func TestTheStandardTakesAnIncludeAndExcludeThatCompileTheSameFiles(t *testing.T) {
+	got := sameSources(ProjectTsconfig("libs/models"), []byte(`{"include": ["src/**/*.ts"], "exclude": ["dist", "node_modules"]}`))
+	if !strings.Contains(got, `"src/**/*.ts"`) || !strings.Contains(got, `"node_modules"`) {
+		t.Errorf("src-only include and build-folder exclude are the project's own:\n%s", got)
+	}
+	got = sameSources(ProjectTsconfig("libs/models"), []byte(`{"include": ["src", "scripts"], "exclude": ["src/legacy"]}`))
+	if strings.Contains(got, "scripts") || strings.Contains(got, "legacy") {
+		t.Errorf("an include or exclude that changes the files stays a difference:\n%s", got)
+	}
+}
 func TestStandard(t *testing.T) {
 	var root string
 	beforeEach := func() {
@@ -121,7 +122,7 @@ func TestStandard(t *testing.T) {
 		put(t, root, "libs/models/tsconfig.json", ProjectTsconfig("libs/models"))
 		put(t, root, "libs/models/tsconfig.build.json", `{"extends": "./tsconfig.json", "exclude": ["src/**/*.spec.ts"]}`)
 		put(t, root, "libs/models/src/index.test.ts", "")
-		put(t, root, "apps/web/package.json", `{"name": "web", "main": "./dist/main.js"}`)
+		put(t, root, "apps/web/package.json", `{"name": "web", "main": "./dist/main.js", "devDependencies": {"vite": "^7"}}`)
 		put(t, root, "apps/web/src/main.tsx", "")
 		put(t, root, "apps/web/tsconfig.json", `{"extends": "../../tsconfig.base.json", "compilerOptions": {"jsx": "react-jsx"}}`)
 	}
@@ -152,7 +153,11 @@ func TestStandard(t *testing.T) {
 			t.Fatalf("the build tsconfig leaves the workspace's tests out: %q", b.Content)
 		}
 		if _, ok := got["apps/web/tsconfig.json"]; ok {
-			t.Fatal("a React app keeps its tsconfig")
+			t.Fatal("a Vite app keeps its framework's tsconfig")
+		}
+		ts := got["libs/models/tsconfig.json"]
+		if ts.Format != "json" || !slices.Contains(ts.Owned, "compilerOptions.outDir") || !slices.Contains(ts.Recordable, "compilerOptions.lib") || !slices.Contains(ts.Recordable, "compilerOptions.jsx") {
+			t.Fatalf("the tsconfig standard names the keys the build owns and the project's choices: %+v", ts)
 		}
 	})
 

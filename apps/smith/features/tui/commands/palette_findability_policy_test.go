@@ -17,7 +17,7 @@ var notInPalette = map[string]string{
 	"plugin": "Settings tab", "plugin install": "Settings tab", "plugin set": "Settings tab", "plugin enable": "Settings tab", "plugin disable": "Settings tab",
 	"recipe": "Settings tab", "recipe new": "the guided recipe form",
 	"run": "run keys", "build": "run keys", "test": "run keys", "lint": "run keys", "typecheck": "run keys",
-	"kind": "the Projects detail", "eject": "derived files flow", "derive": "palette: Update the derived files",
+	"kind": "the Projects detail", "standardize": "the Projects detail, and the palette in the Projects tab", "eject": "derived files flow", "derive": "palette: Update the derived files",
 	"tauri add": "Add project form",
 	"deps up":   "Dependencies tab", "deps repair": "Dependencies tab: H, its button, or the palette there", "up": "Dependencies tab", "ci": "palette: Regenerate CI pipelines", "ci generate": "palette: Regenerate CI pipelines",
 	"doctor": "palette: Doctor", "projects": "Projects tab", "affected": "palette: Affected",

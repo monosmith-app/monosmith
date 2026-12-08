@@ -23,8 +23,8 @@ var sourceEntries = []string{"src/index.ts", "src/index.mts", "src/index.tsx"}
 
 // Standard gives smith's standard version of the configuration files of the
 // Node projects: the source condition in each library's "exports" and in the
-// root tsconfig.base.json, and the tsconfig files of the projects whose own
-// adds nothing the standard lacks (see ReplaceableTsconfig).
+// root tsconfig.base.json, and the tsconfig files of every project whose
+// framework does not own them (see tsconfigFiles).
 //
 // Parameters: root is the workspace; params name the projects.
 // Returns: the standard files, project by project, the workspace's base last.
@@ -89,9 +89,12 @@ func libraryExports(p protocol.Project, dir string, raw []byte) (protocol.Standa
 }
 
 // tsconfigFiles are the standard tsconfig.json and tsconfig.build.json of a
-// project whose own files can take them without changing how it compiles.
+// project, as JSON standards the host fits to it: the keys the build owns
+// stay, the project's choices are recorded in smith.toml, and the rest goes
+// (ADR 0114). A project whose framework owns its tsconfig (a bundler in its
+// package.json) and an Nx layout get none.
 func tsconfigFiles(p protocol.Project, dir string, pkg []byte, testSuffix string) []protocol.StandardFileContent {
-	if nxLayout(dir) {
+	if nxLayout(dir) || Bundled(pkg) {
 		return nil
 	}
 	if info, err := os.Stat(filepath.Join(dir, "src")); err != nil || !info.IsDir() {
@@ -101,21 +104,16 @@ func tsconfigFiles(p protocol.Project, dir string, pkg []byte, testSuffix string
 	if err != nil {
 		return nil
 	}
-	var scripts struct {
-		Scripts map[string]string `json:"scripts"`
-	}
-	_ = json.Unmarshal(pkg, &scripts)
-	if !ReplaceableTsconfig(p.Root, raw, scripts.Scripts["build"]) {
-		return nil
-	}
 	out := []protocol.StandardFileContent{{
-		Project: p.Name, Path: path.Join(p.Root, TsconfigJSON), Mode: protocol.StandardFile,
-		Content: ProjectTsconfig(p.Root), Reason: reasonTsconfig,
+		Project: p.Name, Path: path.Join(p.Root, TsconfigJSON), Mode: protocol.StandardFile, Format: "json",
+		Content: sameSources(ProjectTsconfig(p.Root), raw), Owned: ownedOptions, Recordable: recordableOptions,
+		Reason: reasonTsconfig,
 	}}
-	if build, err := os.ReadFile(filepath.Join(dir, TsconfigBuild)); err == nil && ReplaceableBuildTsconfig(build) {
+	if build, err := os.ReadFile(filepath.Join(dir, TsconfigBuild)); err == nil {
 		out = append(out, protocol.StandardFileContent{
-			Project: p.Name, Path: path.Join(p.Root, TsconfigBuild), Mode: protocol.StandardFile,
-			Content: BuildTsconfig(testSuffix), Reason: reasonTsconfig,
+			Project: p.Name, Path: path.Join(p.Root, TsconfigBuild), Mode: protocol.StandardFile, Format: "json",
+			Content: sameSources(BuildTsconfig(testSuffix), build), Owned: ownedOptions, Recordable: recordableOptions,
+			Reason: reasonTsconfig,
 		})
 	}
 	return out

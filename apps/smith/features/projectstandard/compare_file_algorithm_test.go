@@ -112,7 +112,7 @@ func TestFindingsAndApply(t *testing.T) {
 		{Project: "models", Path: "libs/models/tsconfig.json", Mode: protocol.StandardFile, Content: "{}\n", Reason: "One tsconfig shape."},
 		{Project: "stranger", Path: "libs/stranger/tsconfig.json", Mode: protocol.StandardFile, Content: "{}\n"},
 	}}
-	a, err := Collect(root, projects, res)
+	a, err := Collect(root, projects, res, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +142,7 @@ func TestFindingsAndApply(t *testing.T) {
 		if read(t, root, "libs/models/tsconfig.json.pre-smith") != `{"compilerOptions": {"outDir": "x"}}` || read(t, root, "libs/models/tsconfig.json") != "{}\n" {
 			t.Fatal("the copy holds the old file and the file the standard")
 		}
-		again, err := Collect(root, projects, res)
+		again, err := Collect(root, projects, res, nil)
 		if err != nil || len(again.Differences) != 0 || !Findings(again)[0].OK {
 			t.Fatalf("applied, the project passes: %+v %v", again.Differences, err)
 		}
