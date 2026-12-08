@@ -28,20 +28,22 @@ type Difference struct {
 	// not record yet; applying the difference records them.
 	Record []Option
 	// Lost are the dotted key paths the file sets that the standard does not
-	// keep. A difference with none cannot change how the project builds.
+	// keep, so the plan can name them.
 	Lost []string
+	// Remove is true for a config file the standard does not have: applying
+	// the difference keeps its copy and removes it.
+	Remove bool
 }
 
-// Safe says whether applying the difference keeps every option of the file:
-// smith convert and smith adopt apply only these (ADR 0114).
-func (d Difference) Safe() bool { return len(d.Lost) == 0 }
-
 // Edits are the file writes that apply the difference: the copy of the file
-// it replaces first, then the new content.
+// it replaces or removes first, then the new content or the removal.
 func (d Difference) Edits() []protocol.FileEdit {
 	var out []protocol.FileEdit
 	if d.Copy != "" {
 		out = append(out, protocol.FileEdit{Path: d.Copy, Content: string(d.Old)})
+	}
+	if d.Remove {
+		return append(out, protocol.FileEdit{Path: d.File.Path, Delete: true})
 	}
 	return append(out, protocol.FileEdit{Path: d.File.Path, Content: string(d.New)})
 }
@@ -50,6 +52,8 @@ func (d Difference) Edits() []protocol.FileEdit {
 func (d Difference) Summary() string {
 	var notes []string
 	switch {
+	case d.Remove:
+		notes = append(notes, "removed; yours kept as "+d.Copy)
 	case d.File.Mode == protocol.StandardKeys:
 		notes = append(notes, keyList(d.File.Keys))
 	case d.Copy != "":

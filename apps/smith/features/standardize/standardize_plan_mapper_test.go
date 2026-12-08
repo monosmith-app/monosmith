@@ -48,3 +48,28 @@ func TestThePlanShowsWhatSmithTomlRecordsAndWhatEachFileDrops(t *testing.T) {
 		t.Errorf("the workspace's own files are no project: %v", got)
 	}
 }
+
+func TestThePlanListsTheRemovedConfigFilesLast(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "smith.toml"), []byte("[workspace]\nname = \"acme\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	removed := projectstandard.Difference{
+		File:   protocol.StandardFileContent{Project: "fn", Path: "apps/fn/tsconfig.release.json"},
+		Exists: true,
+		Remove: true,
+		Copy:   "apps/fn/tsconfig.release.json.pre-smith",
+	}
+	created := projectstandard.Difference{File: protocol.StandardFileContent{Project: "fn", Path: "apps/fn/jest.config.cts"}, New: []byte("module.exports = {}\n")}
+	plan, err := OperationPlan(root, Plan{Differences: []projectstandard.Difference{removed, created}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plan.Groups) != 2 || len(plan.Groups[0].Lines) != 1 || plan.Groups[0].Lines[0].Action != operationplan.Create {
+		t.Fatalf("a removed file is not one that becomes the standard: %+v", plan.Groups)
+	}
+	line := plan.Groups[1].Lines[0]
+	if line.Action != operationplan.Remove || line.Path != "apps/fn/tsconfig.release.json" || !strings.Contains(line.Note, ".pre-smith") || line.Diff != "" {
+		t.Errorf("a removal says where yours is kept: %+v", line)
+	}
+}

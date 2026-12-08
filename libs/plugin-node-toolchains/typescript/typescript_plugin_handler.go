@@ -71,6 +71,14 @@ func (p *TypeScript) Generate(params protocol.GenerateParams) (protocol.Generate
 // package.json and the tsconfig files only).
 func (p *TypeScript) WritesManifestOnly() {}
 
+// Standard implements serve.Standardizer: the config files and scripts that
+// Generate writes for each project of the node-ts stack (ADR 0115).
+func (p *TypeScript) Standard(params protocol.StandardParams) (protocol.StandardResult, error) {
+	return scaffolding.Standard(p.root, params, func(pr protocol.Project, _ []string) (scaffolding.TemplateSet, bool) {
+		return setFor(pr.Shape), true
+	}), nil
+}
+
 // Derive implements serve.Deriver: the tsconfig.json of the projects the plugin
 // scaffolded, rendered from its own template (ADR 0049). An app made from
 // choices has a vite.config.ts and belongs to the vite plugin.

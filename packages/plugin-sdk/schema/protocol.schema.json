@@ -2021,6 +2021,19 @@
       },
       "required": ["name", "language"]
     },
+    "StandardConfigs": {
+      "description": "StandardConfigs are the configuration files of one project's tools.",
+      "type": "object",
+      "properties": {
+        "project": {"type": "string", "description": "Project is the project whose folder holds the files."},
+        "patterns": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "Patterns are file-name patterns (path.Match syntax, \"tsconfig*.json\") for the files directly in the project's folder."
+        }
+      },
+      "required": ["project", "patterns"]
+    },
     "StandardFileContent": {
       "description": "StandardFileContent is smith's standard for one file.",
       "type": "object",
@@ -2034,17 +2047,12 @@
         "content": {"type": "string", "description": "Content is the whole file, for StandardFile."},
         "format": {
           "type": "string",
-          "description": "Format is \"json\" or \"toml\", for StandardKeys. For StandardFile, \"json\" says the content is a JSON object: the host then merges the options the project records in smith.toml ([projects.<name>.config.\"<file>\"]) and compares by value, not by text (ADR 0114)."
-        },
-        "owned": {
-          "type": "array",
-          "items": {"type": "string"},
-          "description": "Owned are the dotted key paths (\"compilerOptions.outDir\") that the build command owns, for a JSON StandardFile: the file keeps the values it has there, and they are neither recorded nor lost."
+          "description": "Format is \"json\" or \"toml\", for StandardKeys. For StandardFile, \"json\" says the content is a JSON object: the host then merges the options the project records in smith.toml ([projects.<name>.config.\"<file>\"]) and compares by value, not by text (ADR 0115)."
         },
         "recordable": {
           "type": "array",
           "items": {"type": "string"},
-          "description": "Recordable are the dotted key paths (\"compilerOptions.lib\") that hold a choice of the project, for a JSON StandardFile: a value the file has there that the standard lacks is recorded in smith.toml and kept. Any other key that differs is lost when the standard replaces the file."
+          "description": "Recordable are the dotted key paths (\"compilerOptions.paths\") that the project may set itself, for a JSON StandardFile: a value the file has there is recorded in smith.toml and kept. Every other key becomes the standard's."
         },
         "table": {
           "type": "string",
@@ -2063,26 +2071,61 @@
       "required": ["path", "mode", "reason"]
     },
     "StandardParams": {
-      "description": "StandardParams asks a plugin for smith's standard version of the configuration files of its projects: the files `smith add` writes for a new project of the same kind, fitted to what the project already is. A plugin leaves out a file it cannot standardize without breaking the project (a browser project's tsconfig.json, a build file that holds the dependencies). The plugin writes nothing: the host compares the files with the ones on disk, asks, and writes (smith adopt, smith convert, smith doctor --fix).",
+      "description": "StandardParams asks a plugin for smith's standard version of the configuration files of its projects: the files `smith add` writes for a new project of the same kind and stack. The standard is smith's opinion, not a merge with the project's files: only the keys a plugin names as Recordable are kept from them (ADR 0115). The plugin writes nothing: the host compares the files with the ones on disk, shows the plan, asks, and writes (smith standardize). The host asks a scaffold plugin only about the projects whose stack it scaffolds.",
       "type": "object",
       "properties": {
         "projects": {
           "type": "array",
           "items": {"$ref": "#/$defs/Project"}
+        },
+        "choices": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {"type": "string"}
+          },
+          "description": "Choices are the choices of each project's stack, by project name: what `smith add` would pass as GenerateParams.Choices."
         }
       },
       "required": ["projects"]
     },
     "StandardResult": {
-      "description": "StandardResult carries the standard files. A file that already is as the plugin gives it is not a difference: the host compares.",
+      "description": "StandardResult carries the standard of the projects' configuration. A file that already is as the plugin gives it is not a difference: the host compares.",
       "type": "object",
       "properties": {
         "files": {
           "type": "array",
           "items": {"$ref": "#/$defs/StandardFileContent"}
+        },
+        "scripts": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/StandardScripts"},
+          "description": "Scripts are the package.json scripts the standard sets, project by project. The host sets each one and keeps every other script."
+        },
+        "configs": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/StandardConfigs"},
+          "description": "Configs name, project by project, the files that are configuration of the project's tools. A file in the project's folder that matches one and that no plugin gives a standard for is removed, its copy kept as <file>.pre-smith."
         }
       },
       "required": ["files"]
+    },
+    "StandardScripts": {
+      "description": "StandardScripts are the scripts of one project's manifest.",
+      "type": "object",
+      "properties": {
+        "project": {"type": "string", "description": "Project is the project the scripts belong to."},
+        "path": {
+          "type": "string",
+          "description": "Path is the workspace-relative manifest, with forward slashes (\"apps/web/package.json\")."
+        },
+        "scripts": {
+          "type": "object",
+          "additionalProperties": {"type": "string"},
+          "description": "Scripts are the script names and their commands."
+        }
+      },
+      "required": ["project", "path", "scripts"]
     },
     "Step": {
       "description": "Step is one command a CI phase runs.",

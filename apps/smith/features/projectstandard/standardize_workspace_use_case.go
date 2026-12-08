@@ -2,78 +2,73 @@ package projectstandard
 
 import (
 	"fmt"
-	"io"
+	"slices"
 
 	"github.com/monosmith-app/monosmith/apps/smith/features/session"
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
 )
 
-// Differences asks every plugin of the open workspace for the standard of its
-// projects' files and returns those that differ, plugin by plugin.
+// Differences asks the plugins of each project's stack for the standard of its
+// configuration and compares it with the files on disk (ADR 0115). The
+// language plugin and the stack's toolchain plugins are asked about every
+// project they serve; a scaffold plugin only about the projects whose stack it
+// scaffolds, so two templates never give the same file. The projects are
+// asked about without their shape: the shape describes the files a project
+// has now, and the standard is the stack's own, not one fitted to them.
 //
 // Parameters: s is the open session; only names the projects to ask about
-// (nil for every project, and the workspace's own files).
-// Returns: the differences; a plugin that fails to answer is named in the
-// error and the others still count.
-func Differences(s *session.Session, only map[string]bool) ([]Difference, error) {
-	var out []Difference
-	var failed error
-	for _, c := range s.Plugins.Clients {
-		var own []protocol.Project
-		for _, p := range s.Graph.Projects {
-			if p.Plugin == c.Info.Plugin.Name && (only == nil || only[p.Name]) {
-				own = append(own, p.Project)
-			}
-		}
-		a, err := Ask(s.Root, c, own, RecordedOf(s.Config))
-		if err != nil {
-			failed = fmt.Errorf("plugin %s did not give its standard files: %w", c.Info.Plugin.Name, err)
+// (nil for every project).
+// Returns: the answer; a plugin that fails to answer is named in the error and
+// the others still count.
+func Differences(s *session.Session, only map[string]bool) (Answer, error) {
+	var projects []protocol.Project
+	scaffold := map[string]string{}
+	choices := map[string][]string{}
+	for _, p := range s.Graph.Projects {
+		if only != nil && !only[p.Name] {
 			continue
 		}
-		for _, d := range a.Differences {
-			if only == nil || only[d.File.Project] {
-				out = append(out, d)
-			}
+		projects = append(projects, unshaped(p.Project))
+		if p.Stack == "" || p.Stack == protocol.NoStack || s.Stacks == nil {
+			continue
+		}
+		if st, err := s.Stacks.Get(p.Stack); err == nil {
+			scaffold[p.Name], choices[p.Name] = st.Scaffold, st.Choices
 		}
 	}
-	return out, failed
+	var joined protocol.StandardResult
+	var failed error
+	for _, c := range s.Plugins.Clients {
+		name := c.Info.Plugin.Name
+		scaffolds := slices.Contains(c.Info.Roles, protocol.RoleScaffold)
+		var asked []protocol.Project
+		for _, p := range s.Graph.Projects {
+			if only != nil && !only[p.Name] || !p.ServedBy(name) {
+				continue
+			}
+			if scaffolds && scaffold[p.Name] != name {
+				continue
+			}
+			asked = append(asked, unshaped(p.Project))
+		}
+		res, err := Ask(c, asked, choices)
+		if err != nil {
+			failed = fmt.Errorf("plugin %s did not give its standard files: %w", name, err)
+			continue
+		}
+		joined.Files = append(joined.Files, res.Files...)
+		joined.Scripts = append(joined.Scripts, res.Scripts...)
+		joined.Configs = append(joined.Configs, res.Configs...)
+	}
+	a, err := Collect(s.Root, projects, joined, RecordedOf(s.Config))
+	if err != nil {
+		return a, err
+	}
+	return a, failed
 }
 
-// Standardize is the step of smith adopt --init and smith convert that takes
-// the answer to "your project configuration differs from smith's standard":
-// with Replace it writes the standard files, keeping each whole file it
-// replaces as <file>.pre-smith; with Keep it writes nothing and says that
-// smith doctor lists the differences.
-//
-// Parameters: s is the session of the converted workspace; answer is Replace
-// or Keep; out gets the lines.
-// Returns: the workspace-relative paths written (copies included) and the
-// steps left to do, in words.
-// Errors: a file cannot be written.
-func Standardize(s *session.Session, answer string, out io.Writer) (written, left []string, err error) {
-	diffs, askErr := Differences(s, nil)
-	if askErr != nil {
-		left = append(left, askErr.Error()+": run smith doctor once it answers")
-	}
-	if len(diffs) == 0 {
-		return nil, left, nil
-	}
-	if answer == Keep {
-		fmt.Fprintf(out, "  standard: %d file(s) differ from smith's standard and stay as they are (--project-config keep); smith doctor lists them\n", len(diffs))
-		return nil, left, nil
-	}
-	// A file that would drop options of its own stays: smith standardize
-	// shows what goes and asks (ADR 0114).
-	var safe []Difference
-	for _, d := range diffs {
-		if d.Safe() {
-			safe = append(safe, d)
-		}
-	}
-	if kept := len(diffs) - len(safe); kept > 0 {
-		fmt.Fprintf(out, "  standard: %d file(s) set options smith's standard drops and stay as they are; smith standardize shows them and asks\n", kept)
-		left = append(left, "smith standardize: bring the files that set options of their own to smith's standard")
-	}
-	written, err = Apply(s.Root, safe, out)
-	return written, left, err
+// unshaped is the project without its shape, as `smith add --fresh` sees it.
+func unshaped(p protocol.Project) protocol.Project {
+	p.Shape = nil
+	return p
 }

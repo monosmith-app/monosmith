@@ -1,68 +1,65 @@
 # smith standardize
 
-`smith standardize` brings the configuration files of projects to smith's standard: the files
-[`smith add`](add.md) writes for a project of the same kind and stack. A project's own choices
-stay, recorded in `smith.toml`, so they are configuration and not a divergence. Everything else
-in the file that differs from the standard goes, since the workspace's base gives it.
+`smith standardize` brings the configuration of projects to smith's standard: exactly what
+[`smith add`](add.md) writes for a project of the same kind and stack. It is opinionated. Nobody
+has to run it, but when you do, each project gets the standard in every sense
+([ADR 0115](../architecture/decisions/0115-smith-standardize-applies-the-stacks-scaffold-as-an-opinionated-standard.md)).
 
 ## When to use it
 
-- A converted or adopted workspace keeps each project's old tsconfig, and you want every project
-  to follow the same shape.
-- [`smith doctor`](doctor.md) warns that a project "differs from smith's standard", and you want
-  to see and apply the change.
-- A project's tsconfig sets `lib`, `types` or `jsx`, and you want those choices written down where
-  a review sees them.
+- A converted or adopted workspace keeps each project's old configuration, and you want every
+  project of a stack to have the same files with the same content.
+- A project has config files its stack does not use (a third tsconfig, an old `.eslintrc.json`, a
+  `jest.config.js` where the stack writes `jest.config.cts`), and you want them gone.
 
-## What happens to each key
+## What the standard is
 
-A plugin gives the standard of each file and sorts its keys. For a project's `tsconfig.json` and
-`tsconfig.build.json`:
+The plugins of the project's stack give the standard: the scaffold plugin (typescript, functions
+or vite) renders its templates for the project, and each toolchain plugin (eslint, jest, vitest)
+gives what it sets up. Only configuration counts: the config files directly in the project's
+folder, and the scripts and tool fields of its `package.json`. Sources and the workspace's root
+files are not part of it.
 
-| The file sets | What smith does | Examples |
-|---|---|---|
-| a choice of the project | records it in `smith.toml` and keeps it in the file | `lib`, `types`, `typeRoots`, `jsx`, `jsxImportSource`, `paths`, `baseUrl`, `allowJs`, `checkJs`, `resolveJsonModule`, the decorator options, `plugins`, how the code runs (`module`, `moduleResolution`, `allowImportingTsExtensions`, `rewriteRelativeImportExtensions`, `verbatimModuleSyntax`, `erasableSyntaxOnly`, `esModuleInterop`, `allowSyntheticDefaultImports`), `include`, `exclude`, `files`, `references` |
-| a key the build owns | keeps it as it is, records nothing | `outDir`, `declaration`, `declarationMap`, `sourceMap`, `inlineSourceMap`, `inlineSources`, `tsBuildInfoFile`, `incremental`, `composite`, `noEmit`, `emitDeclarationOnly`, `removeComments`, `rootDir` |
-| anything else | drops it: the workspace's `tsconfig.base.json` gives it | `target`, `strict`, `noUnusedLocals`, an `extends` that is not the workspace's base |
+| In your project | What smith does |
+|---|---|
+| a config file the standard has | replaces it with the standard's file |
+| `compilerOptions.paths` in a tsconfig (import aliases) | records them in `smith.toml` and keeps them in the file |
+| any other key of a standard file | takes the standard's value; a key the standard does not have goes |
+| a `package.json` script the standard names | takes the standard's command |
+| a `package.json` script the standard does not name | stays |
+| a config file the standard does not have (`tsconfig*.json`, `eslint.config.*`, `.eslintrc*`, `jest.config.*`, `vitest.config.*`, `vite.config.*`, `babel.config.*`, `.babelrc*`) | is removed |
+| a config file the standard has and you do not | is created |
 
-The recorded options sit in a table for each project and file, by the file's path inside the
-project:
+The recorded paths sit in a table for each project and file:
 
 ```toml
-[projects.loader.config."tsconfig.json".compilerOptions]
-lib = ["es2025", "DOM", "DOM.Iterable"]
-types = ["jest", "node"]
-jsx = "react-jsx"
+[projects.web.config."tsconfig.json".compilerOptions]
+paths = { "@/*" = ["./src/*"] }
 ```
 
-The standard file is the stack's file with this table merged on top. You can write the table by
-hand too: an object merges member by member, and an array or a value replaces the standard's.
-
-A project whose framework owns its tsconfig (one that depends on Vite, Next, Angular, Electron or
-another bundler) keeps its file for now. An Nx layout (`tsconfig.lib.json`) keeps its files.
+A project with no stack, or whose stack's plugins give no standard yet, keeps its configuration.
+The plan says which projects these are, in one line per reason.
 
 ## What smith asks before it writes
 
-smith shows the plan: `smith.toml` with the options it records, then each file with a diff, the
-keys it drops, and where your file is kept. It asks once. `--yes` answers yes; without a terminal
-the change is made only with `--yes`. `--dry-run` shows the plan and writes nothing.
+smith shows the plan: `smith.toml` with the paths it records, each file that becomes the standard
+with a diff and the keys it drops, then each config file it removes. A kept script that names a
+removed file gives a warning. smith asks once. `--yes` answers yes; without a terminal the change
+is made only with `--yes`. `--dry-run` shows the plan and writes nothing.
 
-Then smith writes `smith.toml` and each file, keeping the file it replaces as
-`<file>.pre-smith` (`.pre-smith-2` and up when a copy is already there). Last, it runs the
-changed projects' `typecheck` and `build` without the cache. If one fails, a dropped option was
-probably needed: record it in `smith.toml` and run `smith standardize` again, or run
+Then smith writes `smith.toml` and each file, and keeps each file it replaces or removes as
+`<file>.pre-smith` (`.pre-smith-2` and up when a copy is already there). Last, it runs the changed
+projects' `typecheck`, `build` and `test` without the cache. If one fails, an option the project
+needs is not in its stack's standard: compare with the `.pre-smith` copies, or run
 [`smith undo`](undo.md) to put the files back.
 
 The change is one operation. With `[workspace] commit_operations` or `--commit` it is one
 commit, and `smith undo` reverts it.
 
-## How the other commands use the same rules
+## Other commands
 
-- [`smith doctor`](doctor.md) warns for each project whose files differ, and says what the
-  standard records and drops. When a file records or drops keys, the fix runs
-  `smith standardize <project> --yes`.
-- [`smith convert`](convert.md) and [`smith adopt`](adopt.md) apply the standard only to files that
-  drop nothing, and record their choices. They leave the other files to `smith standardize`.
+[`smith doctor`](doctor.md) does not check the standard, and [`smith convert`](convert.md) and
+[`smith adopt`](adopt.md) keep the projects' configuration. Only `smith standardize` applies it.
 
 ## Synopsis
 
@@ -73,7 +70,7 @@ smith standardize [project...] [--dry-run] [--yes] [--commit]
 ## Arguments and flags
 
 <!-- smith:begin standardize -->
-Bring projects' configuration files to smith's standard, keeping their own options in smith.toml
+Replace projects' configuration with smith's standard for their stack
 
 Usage: `smith standardize [project...] [flags]`
 
@@ -101,6 +98,6 @@ project. Both open the form, which shows the plan before anything is written.
 
 ## See also
 
-[ADR 0114](../architecture/decisions/0114-smith-standardize-makes-every-project-config-the-stack-standard-plus-recorded-options.md),
+[ADR 0115](../architecture/decisions/0115-smith-standardize-applies-the-stacks-scaffold-as-an-opinionated-standard.md),
 [ADR 0110](../architecture/decisions/0110-a-plugin-gives-the-standard-configuration-of-a-converted-project.md),
 [`smith doctor`](doctor.md), [`smith divergences`](divergences.md), [`smith eject`](eject.md).

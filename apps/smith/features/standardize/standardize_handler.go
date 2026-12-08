@@ -19,26 +19,29 @@ func Command(version string) *cobra.Command {
 	var dryRun bool
 	cmd := &cobra.Command{
 		Use:   "standardize [project...]",
-		Short: "Bring projects' configuration files to smith's standard, keeping their own options in smith.toml",
-		Long: `Bring the configuration files of projects (every project when none is named)
-to smith's standard: the files smith add writes for a project of the same
-kind and stack.
+		Short: "Replace projects' configuration with smith's standard for their stack",
+		Long: `Replace the configuration of projects (every project when none is named)
+with smith's standard: exactly what smith add writes for a project of the
+same kind and stack. The standard is smith's opinion, not a merge.
 
-A project's own choices stay. Each plugin says which keys of a file are the
-project's choices (a tsconfig's lib, types, jsx, paths, include): smith
-records them in smith.toml, under [projects.<name>.config."<file>"], and the
-standard file keeps them. Keys the build owns (outDir, noEmit, sourceMap)
-stay as they are. Every other key the file sets differently is dropped,
-since the workspace's base gives it; the plan names each one.
+Each config file the stack has (tsconfig*.json, the ESLint, Jest, Vitest
+and Vite configs) becomes the stack's file. Two things stay: a tsconfig's
+compilerOptions.paths, recorded in smith.toml under
+[projects.<name>.config."<file>"], and the package.json scripts the stack
+does not have. A script the stack has takes the stack's command. A config
+file the stack does not have (a third tsconfig, a project's own ESLint
+config) is removed. Options you set by hand in that smith.toml table apply
+on top of the standard.
 
 smith shows the plan with a diff of every file and asks once (--yes skips the
 question, --dry-run stops after the plan). It writes smith.toml, then each
-file, keeping the file it replaces as <file>.pre-smith. Then it runs the
-changed projects' typecheck and build. smith undo puts everything back.
+file, keeping every file it replaces or removes as <file>.pre-smith. Then it
+runs the changed projects' typecheck, build and tests. smith undo puts
+everything back.
 
-A project whose framework owns its configuration (a Vite, Next, Angular or
-Electron app) keeps it for now. smith doctor lists every file that differs
-from the standard.`,
+Nothing else checks the standard: smith doctor, convert and adopt leave the
+projects' configuration as it is. A project with no stack, or whose stack's
+plugins give no standard yet, is named and left alone.`,
 		Example: "  smith standardize --dry-run\n  smith standardize loader\n  smith standardize --yes",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			s, err := session.Open(session.Options{Dir: ".", Version: version, Log: cmd.ErrOrStderr()})
@@ -55,8 +58,11 @@ from the standard.`,
 				fmt.Fprintf(out, "Note: %s\n", n)
 			}
 			if len(plan.Differences) == 0 {
-				fmt.Fprintln(out, "Nothing to standardize: every configuration file smith has a standard for is as the standard has it.")
+				fmt.Fprintln(out, "Nothing to standardize: the configuration of every project with a standard is the standard.")
 				return nil
+			}
+			for _, w := range plan.Warnings {
+				fmt.Fprintf(out, "Warning: %s\n", w)
 			}
 			shown, err := OperationPlan(s.Root, plan)
 			if err != nil {

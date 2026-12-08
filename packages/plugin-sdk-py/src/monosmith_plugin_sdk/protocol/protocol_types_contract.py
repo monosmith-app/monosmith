@@ -105,9 +105,11 @@ __all__ = [
     "RewriteParams",
     "Role",
     "Stack",
+    "StandardConfigs",
     "StandardFileContent",
     "StandardParams",
     "StandardResult",
+    "StandardScripts",
     "Step",
     "TagMove",
     "Task",
@@ -2047,6 +2049,18 @@ class Stack(_StackRequired, total=False):
     """
 
 
+class StandardConfigs(TypedDict):
+    """StandardConfigs are the configuration files of one project's tools."""
+
+    project: str
+    """Project is the project whose folder holds the files."""
+    patterns: list[str]
+    """
+    Patterns are file-name patterns (path.Match syntax, "tsconfig*.json") for the files directly
+    in the project's folder.
+    """
+
+
 class _StandardFileContentRequired(TypedDict):
     path: str
     """Path is workspace-relative, with forward slashes."""
@@ -2073,20 +2087,13 @@ class StandardFileContent(_StandardFileContentRequired, total=False):
     """
     Format is "json" or "toml", for StandardKeys. For StandardFile, "json" says the content is a
     JSON object: the host then merges the options the project records in smith.toml
-    ([projects.<name>.config."<file>"]) and compares by value, not by text (ADR 0114).
-    """
-    owned: list[str]
-    """
-    Owned are the dotted key paths ("compilerOptions.outDir") that the build command owns, for a
-    JSON StandardFile: the file keeps the values it has there, and they are neither recorded nor
-    lost.
+    ([projects.<name>.config."<file>"]) and compares by value, not by text (ADR 0115).
     """
     recordable: list[str]
     """
-    Recordable are the dotted key paths ("compilerOptions.lib") that hold a choice of the
-    project, for a JSON StandardFile: a value the file has there that the standard lacks is
-    recorded in smith.toml and kept. Any other key that differs is lost when the standard
-    replaces the file.
+    Recordable are the dotted key paths ("compilerOptions.paths") that the project may set
+    itself, for a JSON StandardFile: a value the file has there is recorded in smith.toml and
+    kept. Every other key becomes the standard's.
     """
     table: str
     """
@@ -2102,26 +2109,60 @@ class StandardFileContent(_StandardFileContentRequired, total=False):
     """
 
 
-class StandardParams(TypedDict):
-    """
-    StandardParams asks a plugin for smith's standard version of the configuration files of its
-    projects: the files `smith add` writes for a new project of the same kind, fitted to what the
-    project already is. A plugin leaves out a file it cannot standardize without breaking the
-    project (a browser project's tsconfig.json, a build file that holds the dependencies). The
-    plugin writes nothing: the host compares the files with the ones on disk, asks, and writes
-    (smith adopt, smith convert, smith doctor --fix).
-    """
-
+class _StandardParamsRequired(TypedDict):
     projects: list[Project]
 
 
-class StandardResult(TypedDict):
+class StandardParams(_StandardParamsRequired, total=False):
     """
-    StandardResult carries the standard files. A file that already is as the plugin gives it is
-    not a difference: the host compares.
+    StandardParams asks a plugin for smith's standard version of the configuration files of its
+    projects: the files `smith add` writes for a new project of the same kind and stack. The
+    standard is smith's opinion, not a merge with the project's files: only the keys a plugin
+    names as Recordable are kept from them (ADR 0115). The plugin writes nothing: the host
+    compares the files with the ones on disk, shows the plan, asks, and writes (smith
+    standardize). The host asks a scaffold plugin only about the projects whose stack it
+    scaffolds.
     """
 
+    choices: dict[str, list[str]]
+    """
+    Choices are the choices of each project's stack, by project name: what `smith add` would pass
+    as GenerateParams.Choices.
+    """
+
+
+class _StandardResultRequired(TypedDict):
     files: list[StandardFileContent]
+
+
+class StandardResult(_StandardResultRequired, total=False):
+    """
+    StandardResult carries the standard of the projects' configuration. A file that already is as
+    the plugin gives it is not a difference: the host compares.
+    """
+
+    scripts: list[StandardScripts]
+    """
+    Scripts are the package.json scripts the standard sets, project by project. The host sets
+    each one and keeps every other script.
+    """
+    configs: list[StandardConfigs]
+    """
+    Configs name, project by project, the files that are configuration of the project's tools. A
+    file in the project's folder that matches one and that no plugin gives a standard for is
+    removed, its copy kept as <file>.pre-smith.
+    """
+
+
+class StandardScripts(TypedDict):
+    """StandardScripts are the scripts of one project's manifest."""
+
+    project: str
+    """Project is the project the scripts belong to."""
+    path: str
+    """Path is the workspace-relative manifest, with forward slashes ("apps/web/package.json")."""
+    scripts: dict[str, str]
+    """Scripts are the script names and their commands."""
 
 
 class _StepRequired(TypedDict):

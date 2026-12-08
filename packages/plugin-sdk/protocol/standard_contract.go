@@ -17,19 +17,52 @@ const (
 
 // StandardParams asks a plugin for smith's standard version of the
 // configuration files of its projects: the files `smith add` writes for a new
-// project of the same kind, fitted to what the project already is. A plugin
-// leaves out a file it cannot standardize without breaking the project (a
-// browser project's tsconfig.json, a build file that holds the dependencies).
-// The plugin writes nothing: the host compares the files with the ones on disk,
-// asks, and writes (smith adopt, smith convert, smith doctor --fix).
+// project of the same kind and stack. The standard is smith's opinion, not a
+// merge with the project's files: only the keys a plugin names as Recordable
+// are kept from them (ADR 0115). The plugin writes nothing: the host compares
+// the files with the ones on disk, shows the plan, asks, and writes
+// (smith standardize). The host asks a scaffold plugin only about the
+// projects whose stack it scaffolds.
 type StandardParams struct {
 	Projects []Project `json:"projects"`
+	// Choices are the choices of each project's stack, by project name: what
+	// `smith add` would pass as GenerateParams.Choices.
+	Choices map[string][]string `json:"choices,omitempty"`
 }
 
-// StandardResult carries the standard files. A file that already is as the
-// plugin gives it is not a difference: the host compares.
+// StandardResult carries the standard of the projects' configuration. A file
+// that already is as the plugin gives it is not a difference: the host
+// compares.
 type StandardResult struct {
 	Files []StandardFileContent `json:"files"`
+	// Scripts are the package.json scripts the standard sets, project by
+	// project. The host sets each one and keeps every other script.
+	Scripts []StandardScripts `json:"scripts,omitempty"`
+	// Configs name, project by project, the files that are configuration of
+	// the project's tools. A file in the project's folder that matches one and
+	// that no plugin gives a standard for is removed, its copy kept as
+	// <file>.pre-smith.
+	Configs []StandardConfigs `json:"configs,omitempty"`
+}
+
+// StandardScripts are the scripts of one project's manifest.
+type StandardScripts struct {
+	// Project is the project the scripts belong to.
+	Project string `json:"project"`
+	// Path is the workspace-relative manifest, with forward slashes
+	// ("apps/web/package.json").
+	Path string `json:"path"`
+	// Scripts are the script names and their commands.
+	Scripts map[string]string `json:"scripts"`
+}
+
+// StandardConfigs are the configuration files of one project's tools.
+type StandardConfigs struct {
+	// Project is the project whose folder holds the files.
+	Project string `json:"project"`
+	// Patterns are file-name patterns (path.Match syntax, "tsconfig*.json")
+	// for the files directly in the project's folder.
+	Patterns []string `json:"patterns"`
 }
 
 // StandardFileContent is smith's standard for one file.
@@ -46,16 +79,12 @@ type StandardFileContent struct {
 	// Format is "json" or "toml", for StandardKeys. For StandardFile, "json"
 	// says the content is a JSON object: the host then merges the options the
 	// project records in smith.toml ([projects.<name>.config."<file>"]) and
-	// compares by value, not by text (ADR 0114).
+	// compares by value, not by text (ADR 0115).
 	Format string `json:"format,omitempty"`
-	// Owned are the dotted key paths ("compilerOptions.outDir") that the build
-	// command owns, for a JSON StandardFile: the file keeps the values it has
-	// there, and they are neither recorded nor lost.
-	Owned []string `json:"owned,omitempty"`
-	// Recordable are the dotted key paths ("compilerOptions.lib") that hold a
-	// choice of the project, for a JSON StandardFile: a value the file has
-	// there that the standard lacks is recorded in smith.toml and kept. Any
-	// other key that differs is lost when the standard replaces the file.
+	// Recordable are the dotted key paths ("compilerOptions.paths") that the
+	// project may set itself, for a JSON StandardFile: a value the file has
+	// there is recorded in smith.toml and kept. Every other key becomes the
+	// standard's.
 	Recordable []string `json:"recordable,omitempty"`
 	// Table is the TOML table that holds the keys ("tool.pytest.ini_options");
 	// empty for the top level and for JSON.

@@ -86,6 +86,25 @@ func templateSet(plan choicedata.Plan) scaffolding.TemplateSet {
 	}
 }
 
+// Standard implements serve.Standardizer: the config files and scripts that
+// Generate writes for each app, from its stack's choices and the environments
+// smith.toml records for it (ADR 0115).
+func (p *Vite) Standard(params protocol.StandardParams) (protocol.StandardResult, error) {
+	return scaffolding.Standard(p.root, params, func(pr protocol.Project, choices []string) (scaffolding.TemplateSet, bool) {
+		plan, err := webChoices.Plan(choices)
+		if err != nil || len(plan.Applied) == 0 {
+			return scaffolding.TemplateSet{}, false
+		}
+		set := templateSet(plan)
+		if env, ok := webenv.FromMap(pr.Settings[Name]); ok {
+			if set, err = withEnvironments(set, env, pr.Root); err != nil {
+				return scaffolding.TemplateSet{}, false
+			}
+		}
+		return set, true
+	}), nil
+}
+
 // Derive implements serve.Deriver: the tsconfig.json of the apps that the
 // plugin made from choices, rendered from the same choices (ADR 0049).
 func (p *Vite) Derive(params protocol.DeriveParams) (protocol.DeriveResult, error) {

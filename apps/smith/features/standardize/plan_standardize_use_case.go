@@ -2,19 +2,27 @@ package standardize
 
 import (
 	"fmt"
+	"maps"
 	"slices"
+	"strings"
 
 	"github.com/monosmith-app/monosmith/apps/smith/features/projectstandard"
 	"github.com/monosmith-app/monosmith/apps/smith/features/session"
 	"github.com/monosmith-app/monosmith/apps/smith/shared/problem"
+	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
 )
 
 // Plan is what smith standardize changes.
 type Plan struct {
-	// Differences are the files that are not as smith's standard has them.
+	// Differences are the files that are not as smith's standard has them,
+	// and the config files the standard removes.
 	Differences []projectstandard.Difference
-	// Notes say what could not be asked (a plugin that did not answer).
+	// Notes say what could not be asked (a plugin that did not answer) and
+	// which projects have no standard.
 	Notes []string
+	// Warnings say what the change may break: a kept script that names a
+	// file the change removes.
+	Warnings []string
 }
 
 // Projects are the names of the projects whose files change, in order.
@@ -48,10 +56,34 @@ func PlanStandardize(s *session.Session, names []string) (Plan, error) {
 			only[n] = true
 		}
 	}
-	diffs, err := projectstandard.Differences(s, only)
-	plan := Plan{Differences: diffs}
+	a, err := projectstandard.Differences(s, only)
+	plan := Plan{Differences: a.Differences, Warnings: a.Warnings}
+	plan.Notes = noStandard(s, a.NoStandard)
 	if err != nil {
 		plan.Notes = append(plan.Notes, err.Error())
 	}
 	return plan, nil
+}
+
+// noStandard says which projects keep their configuration, and why: they have
+// no stack, or their stack's plugins give no standard yet.
+func noStandard(s *session.Session, names []string) []string {
+	var stackless []string
+	byStack := map[string][]string{}
+	for _, name := range names {
+		p := s.Graph.Get(name)
+		if p == nil || p.Stack == "" || p.Stack == protocol.NoStack {
+			stackless = append(stackless, name)
+			continue
+		}
+		byStack[p.Stack] = append(byStack[p.Stack], name)
+	}
+	var out []string
+	if len(stackless) > 0 {
+		out = append(out, fmt.Sprintf("no stack, so no standard (set stack under [projects.<name>] in smith.toml; smith stacks lists them): %s", strings.Join(stackless, ", ")))
+	}
+	for _, st := range slices.Sorted(maps.Keys(byStack)) {
+		out = append(out, fmt.Sprintf("the stack %s gives no standard yet, so these keep their configuration: %s", st, strings.Join(byStack[st], ", ")))
+	}
+	return out
 }

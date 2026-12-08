@@ -1,6 +1,6 @@
 # ADR 0114: smith standardize makes every project config the stack standard plus recorded options
 
-- Status: proposed
+- Status: superseded by [ADR 0115](0115-smith-standardize-applies-the-stacks-scaffold-as-an-opinionated-standard.md)
 - Date: 2026-12-08
 - Amends: [ADR 0110](0110-a-plugin-gives-the-standard-configuration-of-a-converted-project.md), point 3 and point 6
 

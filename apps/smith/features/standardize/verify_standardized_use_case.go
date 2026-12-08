@@ -12,13 +12,13 @@ import (
 	"github.com/monosmith-app/monosmith/apps/smith/features/taskrun"
 )
 
-// checkTasks are the tasks that show whether a standardized configuration
-// still compiles, in the order they run.
-var checkTasks = []string{"typecheck", "build"}
+// checkTasks are the tasks that show whether a standardized project still
+// compiles, builds and passes its tests, in the order they run.
+var checkTasks = []string{"typecheck", "build", "test"}
 
-// Verify runs the typecheck and the build of the projects whose files
-// changed, without the cache, so a dropped option that the project needed
-// shows now and not in CI.
+// Verify runs the typecheck, the build and the tests of the projects whose
+// files changed, without the cache, so an option the project needed shows now
+// and not in CI.
 //
 // Parameters: ctx stops the run; s is the session; projects are the changed
 // projects; out gets what ran and, on a failure, the tasks' output.
@@ -53,5 +53,5 @@ func Verify(ctx context.Context, s *session.Session, projects []string, out io.W
 	if err != nil {
 		return fmt.Errorf("the standardized projects could not be verified: %w", err)
 	}
-	return fmt.Errorf("a standardized project fails its %s: an option it needs may be dropped. The plan above lists them; record one in smith.toml ([projects.<name>.config.\"<file>\"]) and run smith standardize again, or smith undo puts the files back", strings.Join(tasks, " or "))
+	return fmt.Errorf("a standardized project fails its %s: fix the project to fit the standard, or set the option it needs by hand under [projects.<name>.config.\"<file>\"] in smith.toml and run smith standardize again; smith undo puts the files back", strings.Join(tasks, " or "))
 }

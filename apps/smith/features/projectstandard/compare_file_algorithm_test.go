@@ -102,7 +102,7 @@ func TestCompare(t *testing.T) {
 	})
 }
 
-func TestFindingsAndApply(t *testing.T) {
+func TestCollectAndApply(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "libs/models/package.json", `{"name": "@quotes/models", "types": "./dist/index.d.ts"}`)
 	write(t, root, "libs/models/tsconfig.json", `{"compilerOptions": {"outDir": "x"}}`)
@@ -116,46 +116,18 @@ func TestFindingsAndApply(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(a.Differences) != 2 {
-		t.Fatalf("a project not asked about is left out: %+v", a.Differences)
+	if len(a.Differences) != 2 || len(a.NoStandard) != 1 || a.NoStandard[0] != "web" {
+		t.Fatalf("a project not asked about is left out, and web has no standard: %+v", a)
 	}
-
-	t.Run("one warning per project, with a fix that keeps the copy", func(t *testing.T) {
-		fs := Findings(a)
-		if len(fs) != 1 {
-			t.Fatalf("web has no standard file, so no finding: %+v", fs)
-		}
-		f := fs[0]
-		if f.OK || !f.Warning || f.Check != "libs/models"+CheckSuffix || f.Fix == nil || f.Fix.Safe {
-			t.Fatalf("finding %+v", f)
-		}
-		if len(f.Fix.Files) != 3 || f.Fix.Files[1].Path != "libs/models/tsconfig.json.pre-smith" || !strings.Contains(f.Remedy, "[[doctor.accept]]") {
-			t.Fatalf("fix %+v remedy %q", f.Fix.Files, f.Remedy)
-		}
-	})
-
-	t.Run("apply writes the copy and the standard", func(t *testing.T) {
-		written, err := Apply(root, a.Differences, io.Discard)
-		if err != nil || len(written) != 3 {
-			t.Fatalf("%v %v", written, err)
-		}
-		if read(t, root, "libs/models/tsconfig.json.pre-smith") != `{"compilerOptions": {"outDir": "x"}}` || read(t, root, "libs/models/tsconfig.json") != "{}\n" {
-			t.Fatal("the copy holds the old file and the file the standard")
-		}
-		again, err := Collect(root, projects, res, nil)
-		if err != nil || len(again.Differences) != 0 || !Findings(again)[0].OK {
-			t.Fatalf("applied, the project passes: %+v %v", again.Differences, err)
-		}
-	})
-}
-
-func TestParseAnswer(t *testing.T) {
-	for _, v := range []string{"", Replace, Keep} {
-		if got, err := ParseAnswer(v); err != nil || got != v {
-			t.Errorf("%q: %q %v", v, got, err)
-		}
+	written, err := Apply(root, a.Differences, io.Discard)
+	if err != nil || len(written) != 3 {
+		t.Fatalf("%v %v", written, err)
 	}
-	if _, err := ParseAnswer("both"); err == nil {
-		t.Error("want a refusal")
+	if read(t, root, "libs/models/tsconfig.json.pre-smith") != `{"compilerOptions": {"outDir": "x"}}` || read(t, root, "libs/models/tsconfig.json") != "{}\n" {
+		t.Fatal("the copy holds the old file and the file the standard")
+	}
+	again, err := Collect(root, projects, res, nil)
+	if err != nil || len(again.Differences) != 0 {
+		t.Fatalf("applied, nothing differs: %+v %v", again.Differences, err)
 	}
 }

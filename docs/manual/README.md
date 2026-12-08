@@ -66,7 +66,7 @@ Python package). Paths in output are shortened.
 | [`smith add`](add.md) | Add a project: an app, an internal lib or a publishable package (to add a dependency, use smith install). |
 | [`smith remove`](remove.md) | Remove a project: its directory, its traces in the workspace, its CI. |
 | [`smith kind`](kind.md) | Make a project an app, an internal lib or a published package: the manifest, the folder (with `git mv`), every reference to it, the CI. |
-| [`smith standardize`](standardize.md) | Bring projects' configuration files to smith's standard: each project's own choices recorded in `smith.toml`, the rest dropped, a `.pre-smith` copy of each replaced file, then typecheck and build. |
+| [`smith standardize`](standardize.md) | Bring projects' configuration to smith's standard, exactly as `smith add` writes it: only tsconfig `paths` and extra scripts stay, config files the standard lacks are removed, a `.pre-smith` copy of each changed file, then typecheck, build and test. |
 | [`smith tauri`](tauri.md) | Tauri desktop apps: [`tauri add`](tauri-add.md) wraps an existing Node app, [`tauri icon`](tauri-icon.md) makes its icons. |
 | [`smith environments`](environments.md) | List, add and remove the environments a web app is built for: [`list`](environments-list.md), [`add`](environments-add.md), [`remove`](environments-remove.md). |
 | [`smith config`](config.md) | Read and change settings of `smith.toml`: [`list`](config-list.md), [`get`](config-get.md), [`set`](config-set.md), [`unset`](config-unset.md). |
