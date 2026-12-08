@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-11-25
+- Amended by: [ADR 0115](0115-smith-standardize-applies-the-stacks-scaffold-as-an-opinionated-standard.md): only `smith standardize` applies the standard; doctor, convert and adopt do not
 
 ## Context
 

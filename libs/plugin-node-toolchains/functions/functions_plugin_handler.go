@@ -65,6 +65,22 @@ func (p *Functions) Generate(params protocol.GenerateParams) (protocol.GenerateR
 	return res, nil
 }
 
+// Standard implements serve.Standardizer: the config files and scripts that
+// Generate writes for each function app, from its stack's choices (ADR 0115).
+func (p *Functions) Standard(params protocol.StandardParams) (protocol.StandardResult, error) {
+	return scaffolding.Standard(p.root, params, func(pr protocol.Project, choices []string) (scaffolding.TemplateSet, bool) {
+		if pr.Kind != protocol.ProjectApp {
+			return scaffolding.TemplateSet{}, false
+		}
+		plan, err := functionChoices.Plan(choices)
+		if err != nil || len(plan.Applied) == 0 {
+			return scaffolding.TemplateSet{}, false
+		}
+		addAppTasks(plan, pr.Root)
+		return templateSet(plan, testModule(choices)), true
+	}), nil
+}
+
 // addAppTasks gives the plan the tasks that build, start and package the app.
 // They run smith's own commands and the tool of the host, so the app holds no
 // script of smith's.

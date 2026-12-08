@@ -110,7 +110,7 @@ The host never calls a method the plugin did not advertise in `capabilities`. `i
 | `dependencies/unlink` | `link` | `Linker.Unlink` | `UnlinkParams` → `DependencyResult` | `smith uninstall -p <project> <library>` | 20 min |
 | `dependencies/repair` | `repair` | `DependencyRepairer.Repair` | `RepairParams` → `RepairResult` | `smith deps repair`, the Deps tab | 1 min |
 | `workspace/join` | `join` | `WorkspaceJoiner.Join` | `JoinParams` → `JoinResult` | `smith doctor` (the join check and its fix), `smith import` | 1 min |
-| `project/standard` | `standard` | `Standardizer.Standard` | `StandardParams` → `StandardResult` | `smith adopt --init`, `smith convert`, `smith doctor` (the standard check and its fix) | 1 min |
+| `project/standard` | `standard` | `Standardizer.Standard` | `StandardParams` → `StandardResult` | `smith standardize` | 1 min |
 | `dependencies/declared` | `declarations` | `DeclarationEditor.Declared` | `DeclaredParams` → `DeclaredResult` | `smith sync`, `smith up`, doctor | 20 min |
 | `dependencies/rewrite` | `declarations` | `DeclarationEditor.Rewrite` | `RewriteParams` → `DependencyResult` | `smith sync`, `smith up` | 20 min |
 | `dependencies/latest` | `latest` | `LatestReader` | `LatestParams` → `LatestResult` | `smith up` | 20 min |

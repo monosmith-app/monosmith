@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
@@ -86,32 +85,6 @@ func TestBaseCompilerOptions(t *testing.T) {
 	}
 }
 
-func TestAProjectWithABundlerKeepsItsFrameworksTsconfig(t *testing.T) {
-	cases := map[string]bool{
-		`{"name": "lib"}`: false,
-		`{"name": "lib", "devDependencies": {"typescript": "^5"}}`: false,
-		`{"name": "web", "devDependencies": {"vite": "^7"}}`:       true,
-		`{"name": "site", "dependencies": {"next": "15"}}`:         true,
-		`{"name": "desk", "devDependencies": {"electron": "38"}}`:  true,
-		`not json`: true,
-	}
-	for pkg, want := range cases {
-		if got := Bundled([]byte(pkg)); got != want {
-			t.Errorf("%s: bundled %v, want %v", pkg, got, want)
-		}
-	}
-}
-
-func TestTheStandardTakesAnIncludeAndExcludeThatCompileTheSameFiles(t *testing.T) {
-	got := sameSources(ProjectTsconfig("libs/models"), []byte(`{"include": ["src/**/*.ts"], "exclude": ["dist", "node_modules"]}`))
-	if !strings.Contains(got, `"src/**/*.ts"`) || !strings.Contains(got, `"node_modules"`) {
-		t.Errorf("src-only include and build-folder exclude are the project's own:\n%s", got)
-	}
-	got = sameSources(ProjectTsconfig("libs/models"), []byte(`{"include": ["src", "scripts"], "exclude": ["src/legacy"]}`))
-	if strings.Contains(got, "scripts") || strings.Contains(got, "legacy") {
-		t.Errorf("an include or exclude that changes the files stays a difference:\n%s", got)
-	}
-}
 func TestStandard(t *testing.T) {
 	var root string
 	beforeEach := func() {
@@ -119,7 +92,7 @@ func TestStandard(t *testing.T) {
 		put(t, root, "tsconfig.base.json", `{"extends": "@monosmith/tsconfig/node.json", "compilerOptions": {"strict": true}}`)
 		put(t, root, "libs/models/package.json", `{"name": "@quotes/models", "main": "./dist/index.js", "types": "./dist/index.d.ts", "scripts": {"build": "tsc -p tsconfig.build.json --outDir dist"}}`)
 		put(t, root, "libs/models/src/index.ts", "export const x = 1\n")
-		put(t, root, "libs/models/tsconfig.json", ProjectTsconfig("libs/models"))
+		put(t, root, "libs/models/tsconfig.json", `{"extends": "../../tsconfig.base.json", "include": ["src"]}`)
 		put(t, root, "libs/models/tsconfig.build.json", `{"extends": "./tsconfig.json", "exclude": ["src/**/*.spec.ts"]}`)
 		put(t, root, "libs/models/src/index.test.ts", "")
 		put(t, root, "apps/web/package.json", `{"name": "web", "main": "./dist/main.js", "devDependencies": {"vite": "^7"}}`)
@@ -149,15 +122,11 @@ func TestStandard(t *testing.T) {
 		if base.Project != "" || string(base.Keys["compilerOptions"]) != `{"strict":true,"customConditions":["source"]}` {
 			t.Fatalf("base: %+v", base)
 		}
-		if b := got["libs/models/tsconfig.build.json"]; b.Content != BuildTsconfig("test") {
-			t.Fatalf("the build tsconfig leaves the workspace's tests out: %q", b.Content)
+		if _, ok := got["libs/models/tsconfig.json"]; ok {
+			t.Fatal("the stack's plugins give the tsconfig files, not the node plugin")
 		}
-		if _, ok := got["apps/web/tsconfig.json"]; ok {
-			t.Fatal("a Vite app keeps its framework's tsconfig")
-		}
-		ts := got["libs/models/tsconfig.json"]
-		if ts.Format != "json" || !slices.Contains(ts.Owned, "compilerOptions.outDir") || !slices.Contains(ts.Recordable, "compilerOptions.lib") || !slices.Contains(ts.Recordable, "compilerOptions.jsx") {
-			t.Fatalf("the tsconfig standard names the keys the build owns and the project's choices: %+v", ts)
+		if len(res.Configs) != 2 || !slices.Contains(res.Configs[0].Patterns, "tsconfig*.json") || !slices.Contains(res.Configs[1].Patterns, "jest.config.*") {
+			t.Fatalf("each project names its config files, so the ones the standard lacks are removed: %+v", res.Configs)
 		}
 	})
 
@@ -170,15 +139,6 @@ func TestStandard(t *testing.T) {
 		}
 		if _, ok := paths(res)["libs/models/package.json"]; ok {
 			t.Fatal("a condition nothing reads is not offered")
-		}
-	})
-
-	t.Run("an Nx layout keeps its tsconfig files", func(t *testing.T) {
-		beforeEach()
-		put(t, root, "libs/models/tsconfig.lib.json", "{}")
-		res, _ := Standard(root, protocol.StandardParams{Projects: projects})
-		if _, ok := paths(res)["libs/models/tsconfig.json"]; ok {
-			t.Fatal("tsconfig.json of an Nx project only references tsconfig.lib.json")
 		}
 	})
 }

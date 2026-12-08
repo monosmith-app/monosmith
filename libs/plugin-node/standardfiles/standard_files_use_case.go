@@ -13,8 +13,7 @@ import (
 
 // Reasons the files carry, for the doctor finding and the conversion summary.
 const (
-	reasonSource   = "With the source condition, Ctrl+click on an import of the library opens its TypeScript source, not the built .d.ts, and tsc reads the source with no build first; Node and npm still use the build."
-	reasonTsconfig = "The project's tsconfig takes the workspace's standard shape, which new projects copy."
+	reasonSource = "With the source condition, Ctrl+click on an import of the library opens its TypeScript source, not the built .d.ts, and tsc reads the source with no build first; Node and npm still use the build."
 )
 
 // sourceEntries are the entry sources a library can have, in the order
@@ -23,15 +22,16 @@ var sourceEntries = []string{"src/index.ts", "src/index.mts", "src/index.tsx"}
 
 // Standard gives smith's standard version of the configuration files of the
 // Node projects: the source condition in each library's "exports" and in the
-// root tsconfig.base.json, and the tsconfig files of every project whose
-// framework does not own them (see tsconfigFiles).
+// root tsconfig.base.json, and the patterns of each project's config files.
+// The stack's scaffold and toolchain plugins give the config files themselves
+// (ADR 0115).
 //
 // Parameters: root is the workspace; params name the projects.
-// Returns: the standard files, project by project, the workspace's base last.
+// Returns: the standard files, project by project, the workspace's base last,
+// and the config patterns of each project.
 func Standard(root string, params protocol.StandardParams) (protocol.StandardResult, error) {
 	res := protocol.StandardResult{Files: []protocol.StandardFileContent{}}
 	var sources []protocol.StandardFileContent
-	testSuffix := ""
 	for _, p := range params.Projects {
 		dir := filepath.Join(root, filepath.FromSlash(p.Root))
 		raw, err := os.ReadFile(filepath.Join(dir, "package.json"))
@@ -43,10 +43,9 @@ func Standard(root string, params protocol.StandardParams) (protocol.StandardRes
 				sources = append(sources, f)
 			}
 		}
-		if testSuffix == "" {
-			testSuffix = scaffolding.TestSuffix(root)
-		}
-		res.Files = append(res.Files, tsconfigFiles(p, dir, raw, testSuffix)...)
+		// The stack's own plugins give the config files; the node plugin names
+		// which files are config, so smith standardize removes the others.
+		res.Configs = append(res.Configs, protocol.StandardConfigs{Project: p.Name, Patterns: scaffolding.ConfigPatterns})
 	}
 	if len(sources) == 0 {
 		return res, nil
@@ -86,35 +85,4 @@ func libraryExports(p protocol.Project, dir string, raw []byte) (protocol.Standa
 		}, true
 	}
 	return protocol.StandardFileContent{}, false
-}
-
-// tsconfigFiles are the standard tsconfig.json and tsconfig.build.json of a
-// project, as JSON standards the host fits to it: the keys the build owns
-// stay, the project's choices are recorded in smith.toml, and the rest goes
-// (ADR 0114). A project whose framework owns its tsconfig (a bundler in its
-// package.json) and an Nx layout get none.
-func tsconfigFiles(p protocol.Project, dir string, pkg []byte, testSuffix string) []protocol.StandardFileContent {
-	if nxLayout(dir) || Bundled(pkg) {
-		return nil
-	}
-	if info, err := os.Stat(filepath.Join(dir, "src")); err != nil || !info.IsDir() {
-		return nil
-	}
-	raw, err := os.ReadFile(filepath.Join(dir, TsconfigJSON))
-	if err != nil {
-		return nil
-	}
-	out := []protocol.StandardFileContent{{
-		Project: p.Name, Path: path.Join(p.Root, TsconfigJSON), Mode: protocol.StandardFile, Format: "json",
-		Content: sameSources(ProjectTsconfig(p.Root), raw), Owned: ownedOptions, Recordable: recordableOptions,
-		Reason: reasonTsconfig,
-	}}
-	if build, err := os.ReadFile(filepath.Join(dir, TsconfigBuild)); err == nil {
-		out = append(out, protocol.StandardFileContent{
-			Project: p.Name, Path: path.Join(p.Root, TsconfigBuild), Mode: protocol.StandardFile, Format: "json",
-			Content: sameSources(BuildTsconfig(testSuffix), build), Owned: ownedOptions, Recordable: recordableOptions,
-			Reason: reasonTsconfig,
-		})
-	}
-	return out
 }

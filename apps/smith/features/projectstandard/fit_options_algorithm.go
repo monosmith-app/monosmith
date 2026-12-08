@@ -21,8 +21,8 @@ type Option struct {
 
 // fitted is a JSON standard file fitted to one project.
 type fitted struct {
-	// Content is the standard with the recorded options, the owned keys and
-	// the new options to record merged in.
+	// Content is the standard with the recorded options and the new options
+	// to record merged in.
 	Content []byte
 	// Record are the project's choices the file has and smith.toml lacks.
 	Record []Option
@@ -33,9 +33,10 @@ type fitted struct {
 }
 
 // fit merges into a JSON standard file what the project keeps: the options
-// smith.toml records for the file, the keys the build owns as the file on
-// disk has them, and the project's choices (f.Recordable) the file has, which
-// are then to be recorded. Every other key the file sets differently is lost.
+// smith.toml records for the file, and the values the file has at the paths
+// its plugin names as Recordable, which are then to be recorded. Every other
+// key the file sets differently is lost: the standard is smith's opinion
+// (ADR 0115).
 //
 // Parameters: f is the plugin's standard (Format "json"); disk is the file on
 // disk, read only when exists; recorded is the file's table in smith.toml.
@@ -55,18 +56,6 @@ func fit(f protocol.StandardFileContent, disk []byte, exists bool, recorded map[
 	have, err := decodeJSON(jsondoc.StripComments(disk))
 	if err != nil {
 		return fitted{}, fmt.Errorf("not a JSON object smith can read: %w", err)
-	}
-	for _, p := range f.Owned {
-		v, ok := lookup(have, splitPath(p))
-		if !ok {
-			// The file leaves the key out, and so does the standard: a
-			// rootDir the file never set would move what the build sees.
-			deletePath(doc, splitPath(p))
-			continue
-		}
-		if err := setPath(doc, splitPath(p), v); err != nil {
-			return fitted{}, err
-		}
 	}
 	want, err := decodeJSON(doc.Bytes())
 	if err != nil {
@@ -124,16 +113,6 @@ func setPath(doc *jsondoc.Document, path []string, v any) error {
 		doc = doc.Object(k, true)
 	}
 	return doc.SetJSON(path[len(path)-1], v)
-}
-
-// deletePath removes the key at a key path, when the objects on the way exist.
-func deletePath(doc *jsondoc.Document, path []string) {
-	for _, k := range path[:len(path)-1] {
-		if doc = doc.Object(k, false); doc == nil {
-			return
-		}
-	}
-	doc.Delete(path[len(path)-1])
 }
 
 // lookup finds the value at a key path of a decoded JSON object.

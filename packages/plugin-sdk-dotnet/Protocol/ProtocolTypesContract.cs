@@ -4765,6 +4765,38 @@ public sealed record Stack : IProtocolValue<Stack>
     }
 }
 
+/// <summary>StandardConfigs are the configuration files of one project's tools.</summary>
+public sealed record StandardConfigs : IProtocolValue<StandardConfigs>
+{
+    /// <summary>Project is the project whose folder holds the files.</summary>
+    public required string Project { get; init; }
+
+    /// <summary>Patterns are file-name patterns (path.Match syntax, "tsconfig*.json") for the files directly in the project's folder.</summary>
+    public IReadOnlyList<string> Patterns { get; init; } = [];
+
+    /// <inheritdoc />
+    public static StandardConfigs Read(JsonAny? value, string path)
+    {
+        var map = ObjectOf(value, path);
+        return new StandardConfigs
+        {
+            Project = StringValue(Member(map, "project"), Join(path, "project")),
+            Patterns = ListOf(Member(map, "patterns"), Join(path, "patterns"), StringValue),
+        };
+    }
+
+    /// <inheritdoc />
+    public void Write(JsonBuilder writer)
+    {
+        writer.BeginObject();
+        writer.Property("project");
+        writer.String(Project);
+        writer.Property("patterns");
+        MessageWritingAlgorithm.List(writer, Patterns, (builder1, item1) => builder1.String(item1));
+        writer.EndObject();
+    }
+}
+
 /// <summary>StandardFileContent is smith's standard for one file.</summary>
 public sealed record StandardFileContent : IProtocolValue<StandardFileContent>
 {
@@ -4780,13 +4812,10 @@ public sealed record StandardFileContent : IProtocolValue<StandardFileContent>
     /// <summary>Content is the whole file, for StandardFile.</summary>
     public string Content { get; init; } = string.Empty;
 
-    /// <summary>Format is "json" or "toml", for StandardKeys. For StandardFile, "json" says the content is a JSON object: the host then merges the options the project records in smith.toml ([projects.&lt;name&gt;.config."&lt;file&gt;"]) and compares by value, not by text (ADR 0114).</summary>
+    /// <summary>Format is "json" or "toml", for StandardKeys. For StandardFile, "json" says the content is a JSON object: the host then merges the options the project records in smith.toml ([projects.&lt;name&gt;.config."&lt;file&gt;"]) and compares by value, not by text (ADR 0115).</summary>
     public string Format { get; init; } = string.Empty;
 
-    /// <summary>Owned are the dotted key paths ("compilerOptions.outDir") that the build command owns, for a JSON StandardFile: the file keeps the values it has there, and they are neither recorded nor lost.</summary>
-    public IReadOnlyList<string> Owned { get; init; } = [];
-
-    /// <summary>Recordable are the dotted key paths ("compilerOptions.lib") that hold a choice of the project, for a JSON StandardFile: a value the file has there that the standard lacks is recorded in smith.toml and kept. Any other key that differs is lost when the standard replaces the file.</summary>
+    /// <summary>Recordable are the dotted key paths ("compilerOptions.paths") that the project may set itself, for a JSON StandardFile: a value the file has there is recorded in smith.toml and kept. Every other key becomes the standard's.</summary>
     public IReadOnlyList<string> Recordable { get; init; } = [];
 
     /// <summary>Table is the TOML table that holds the keys ("tool.pytest.ini_options"); empty for the top level and for JSON.</summary>
@@ -4809,7 +4838,6 @@ public sealed record StandardFileContent : IProtocolValue<StandardFileContent>
             Mode = StringValue(Member(map, "mode"), Join(path, "mode")),
             Content = StringValue(Member(map, "content"), Join(path, "content")),
             Format = StringValue(Member(map, "format"), Join(path, "format")),
-            Owned = ListOf(Member(map, "owned"), Join(path, "owned"), StringValue),
             Recordable = ListOf(Member(map, "recordable"), Join(path, "recordable"), StringValue),
             Table = StringValue(Member(map, "table"), Join(path, "table")),
             Keys = MapOf(Member(map, "keys"), Join(path, "keys"), (value1, path1) => AnyValue(value1, path1), keepNull: true),
@@ -4840,11 +4868,6 @@ public sealed record StandardFileContent : IProtocolValue<StandardFileContent>
             writer.Property("format");
             writer.String(Format);
         }
-        if (Owned is { Count: > 0 })
-        {
-            writer.Property("owned");
-            MessageWritingAlgorithm.List(writer, Owned, (builder1, item1) => builder1.String(item1));
-        }
         if (Recordable is { Count: > 0 })
         {
             writer.Property("recordable");
@@ -4866,11 +4889,14 @@ public sealed record StandardFileContent : IProtocolValue<StandardFileContent>
     }
 }
 
-/// <summary>StandardParams asks a plugin for smith's standard version of the configuration files of its projects: the files <c>smith add</c> writes for a new project of the same kind, fitted to what the project already is. A plugin leaves out a file it cannot standardize without breaking the project (a browser project's tsconfig.json, a build file that holds the dependencies). The plugin writes nothing: the host compares the files with the ones on disk, asks, and writes (smith adopt, smith convert, smith doctor --fix).</summary>
+/// <summary>StandardParams asks a plugin for smith's standard version of the configuration files of its projects: the files <c>smith add</c> writes for a new project of the same kind and stack. The standard is smith's opinion, not a merge with the project's files: only the keys a plugin names as Recordable are kept from them (ADR 0115). The plugin writes nothing: the host compares the files with the ones on disk, shows the plan, asks, and writes (smith standardize). The host asks a scaffold plugin only about the projects whose stack it scaffolds.</summary>
 public sealed record StandardParams : IProtocolValue<StandardParams>
 {
     /// <summary>The <c>projects</c> member of <c>StandardParams</c>.</summary>
     public IReadOnlyList<Project> Projects { get; init; } = [];
+
+    /// <summary>Choices are the choices of each project's stack, by project name: what <c>smith add</c> would pass as GenerateParams.Choices.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> Choices { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
 
     /// <inheritdoc />
     public static StandardParams Read(JsonAny? value, string path)
@@ -4879,6 +4905,7 @@ public sealed record StandardParams : IProtocolValue<StandardParams>
         return new StandardParams
         {
             Projects = ListOf(Member(map, "projects"), Join(path, "projects"), Project.Read),
+            Choices = MapOf(Member(map, "choices"), Join(path, "choices"), (value1, path1) => ListOf(value1, path1, StringValue)),
         };
     }
 
@@ -4888,15 +4915,26 @@ public sealed record StandardParams : IProtocolValue<StandardParams>
         writer.BeginObject();
         writer.Property("projects");
         MessageWritingAlgorithm.List(writer, Projects, (builder1, item1) => item1.Write(builder1));
+        if (Choices is { Count: > 0 })
+        {
+            writer.Property("choices");
+            MessageWritingAlgorithm.Map(writer, Choices, (builder1, member1) => MessageWritingAlgorithm.List(builder1, member1, (builder2, item2) => builder2.String(item2)));
+        }
         writer.EndObject();
     }
 }
 
-/// <summary>StandardResult carries the standard files. A file that already is as the plugin gives it is not a difference: the host compares.</summary>
+/// <summary>StandardResult carries the standard of the projects' configuration. A file that already is as the plugin gives it is not a difference: the host compares.</summary>
 public sealed record StandardResult : IProtocolValue<StandardResult>
 {
     /// <summary>The <c>files</c> member of <c>StandardResult</c>.</summary>
     public IReadOnlyList<StandardFileContent> Files { get; init; } = [];
+
+    /// <summary>Scripts are the package.json scripts the standard sets, project by project. The host sets each one and keeps every other script.</summary>
+    public IReadOnlyList<StandardScripts> Scripts { get; init; } = [];
+
+    /// <summary>Configs name, project by project, the files that are configuration of the project's tools. A file in the project's folder that matches one and that no plugin gives a standard for is removed, its copy kept as &lt;file&gt;.pre-smith.</summary>
+    public IReadOnlyList<StandardConfigs> Configs { get; init; } = [];
 
     /// <inheritdoc />
     public static StandardResult Read(JsonAny? value, string path)
@@ -4905,6 +4943,8 @@ public sealed record StandardResult : IProtocolValue<StandardResult>
         return new StandardResult
         {
             Files = ListOf(Member(map, "files"), Join(path, "files"), StandardFileContent.Read),
+            Scripts = ListOf(Member(map, "scripts"), Join(path, "scripts"), StandardScripts.Read),
+            Configs = ListOf(Member(map, "configs"), Join(path, "configs"), StandardConfigs.Read),
         };
     }
 
@@ -4914,6 +4954,54 @@ public sealed record StandardResult : IProtocolValue<StandardResult>
         writer.BeginObject();
         writer.Property("files");
         MessageWritingAlgorithm.List(writer, Files, (builder1, item1) => item1.Write(builder1));
+        if (Scripts is { Count: > 0 })
+        {
+            writer.Property("scripts");
+            MessageWritingAlgorithm.List(writer, Scripts, (builder1, item1) => item1.Write(builder1));
+        }
+        if (Configs is { Count: > 0 })
+        {
+            writer.Property("configs");
+            MessageWritingAlgorithm.List(writer, Configs, (builder1, item1) => item1.Write(builder1));
+        }
+        writer.EndObject();
+    }
+}
+
+/// <summary>StandardScripts are the scripts of one project's manifest.</summary>
+public sealed record StandardScripts : IProtocolValue<StandardScripts>
+{
+    /// <summary>Project is the project the scripts belong to.</summary>
+    public required string Project { get; init; }
+
+    /// <summary>Path is the workspace-relative manifest, with forward slashes ("apps/web/package.json").</summary>
+    public required string Path { get; init; }
+
+    /// <summary>Scripts are the script names and their commands.</summary>
+    public IReadOnlyDictionary<string, string> Scripts { get; init; } = new Dictionary<string, string>();
+
+    /// <inheritdoc />
+    public static StandardScripts Read(JsonAny? value, string path)
+    {
+        var map = ObjectOf(value, path);
+        return new StandardScripts
+        {
+            Project = StringValue(Member(map, "project"), Join(path, "project")),
+            Path = StringValue(Member(map, "path"), Join(path, "path")),
+            Scripts = MapOf(Member(map, "scripts"), Join(path, "scripts"), StringValue),
+        };
+    }
+
+    /// <inheritdoc />
+    public void Write(JsonBuilder writer)
+    {
+        writer.BeginObject();
+        writer.Property("project");
+        writer.String(Project);
+        writer.Property("path");
+        writer.String(Path);
+        writer.Property("scripts");
+        MessageWritingAlgorithm.Map(writer, Scripts, (builder1, member1) => builder1.String(member1));
         writer.EndObject();
     }
 }
