@@ -1,21 +1,28 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "target": "ES2023",
-    "lib": ["ES2023"],
-    "module": "commonjs",
-    "moduleResolution": "bundler",
-    "noEmit": true,
-    "composite": false,
+    "rootDir": ".",
+    "rewriteRelativeImportExtensions": true,
+    "types": [
+      "node",
+      "jest"
+    ],
     "declaration": false,
     "declarationMap": false,
+    "composite": false,
+    "noEmit": true,
     "emitDeclarationOnly": false,
-    "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true,
+    "lib": [
+      "ES2023"
+    ],
     "allowJs": true,
     "checkJs": false,
-    "rootDir": ".",
-    "types": ["node", "jest"]
+    "module": "commonjs",
+    "moduleResolution": "bundler",
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true
   },
-  "include": ["src/**/*.spec.ts"]
+  "include": [
+    "src/**/*.spec.ts"
+  ]
 }

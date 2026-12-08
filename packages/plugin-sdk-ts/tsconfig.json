@@ -1,18 +1,26 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "composite": false,
+    "rewriteRelativeImportExtensions": true,
+    "types": [
+      "node"
+    ],
     "declarationMap": false,
-    "emitDeclarationOnly": false,
+    "composite": false,
     "noEmit": true,
-    "target": "es2023",
-    "lib": ["es2023"],
+    "emitDeclarationOnly": false,
+    "lib": [
+      "es2023"
+    ],
     "module": "nodenext",
     "moduleResolution": "nodenext",
-    "rewriteRelativeImportExtensions": true,
-    "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
-    "types": ["node"]
+    "erasableSyntaxOnly": true
   },
-  "include": ["src", "tools", "integration", "vitest.config.ts"]
+  "include": [
+    "src",
+    "tools",
+    "integration",
+    "vitest.config.ts"
+  ]
 }

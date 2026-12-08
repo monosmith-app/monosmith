@@ -21,9 +21,9 @@ A plugin gives the standard of each file and sorts its keys. For a project's `ts
 
 | The file sets | What smith does | Examples |
 |---|---|---|
-| a choice of the project | records it in `smith.toml` and keeps it in the file | `lib`, `types`, `typeRoots`, `jsx`, `jsxImportSource`, `paths`, `baseUrl`, `allowJs`, `checkJs`, `resolveJsonModule`, the decorator options, `plugins`, `include`, `exclude`, `files`, `references` |
-| a key the build owns | keeps it as it is, records nothing | `outDir`, `declaration`, `declarationMap`, `sourceMap`, `inlineSourceMap`, `inlineSources`, `tsBuildInfoFile`, `incremental`, `composite`, `noEmit`, `emitDeclarationOnly`, `removeComments` |
-| anything else | drops it: the workspace's `tsconfig.base.json` gives it | `target`, `module`, `strict`, `noUnusedLocals`, an `extends` that is not the workspace's base |
+| a choice of the project | records it in `smith.toml` and keeps it in the file | `lib`, `types`, `typeRoots`, `jsx`, `jsxImportSource`, `paths`, `baseUrl`, `allowJs`, `checkJs`, `resolveJsonModule`, the decorator options, `plugins`, how the code runs (`module`, `moduleResolution`, `allowImportingTsExtensions`, `rewriteRelativeImportExtensions`, `verbatimModuleSyntax`, `erasableSyntaxOnly`, `esModuleInterop`, `allowSyntheticDefaultImports`), `include`, `exclude`, `files`, `references` |
+| a key the build owns | keeps it as it is, records nothing | `outDir`, `declaration`, `declarationMap`, `sourceMap`, `inlineSourceMap`, `inlineSources`, `tsBuildInfoFile`, `incremental`, `composite`, `noEmit`, `emitDeclarationOnly`, `removeComments`, `rootDir` |
+| anything else | drops it: the workspace's `tsconfig.base.json` gives it | `target`, `strict`, `noUnusedLocals`, an `extends` that is not the workspace's base |
 
 The recorded options sit in a table for each project and file, by the file's path inside the
 project:

@@ -57,10 +57,15 @@ func fit(f protocol.StandardFileContent, disk []byte, exists bool, recorded map[
 		return fitted{}, fmt.Errorf("not a JSON object smith can read: %w", err)
 	}
 	for _, p := range f.Owned {
-		if v, ok := lookup(have, splitPath(p)); ok {
-			if err := setPath(doc, splitPath(p), v); err != nil {
-				return fitted{}, err
-			}
+		v, ok := lookup(have, splitPath(p))
+		if !ok {
+			// The file leaves the key out, and so does the standard: a
+			// rootDir the file never set would move what the build sees.
+			deletePath(doc, splitPath(p))
+			continue
+		}
+		if err := setPath(doc, splitPath(p), v); err != nil {
+			return fitted{}, err
 		}
 	}
 	want, err := decodeJSON(doc.Bytes())
@@ -119,6 +124,16 @@ func setPath(doc *jsondoc.Document, path []string, v any) error {
 		doc = doc.Object(k, true)
 	}
 	return doc.SetJSON(path[len(path)-1], v)
+}
+
+// deletePath removes the key at a key path, when the objects on the way exist.
+func deletePath(doc *jsondoc.Document, path []string) {
+	for _, k := range path[:len(path)-1] {
+		if doc = doc.Object(k, false); doc == nil {
+			return
+		}
+	}
+	doc.Delete(path[len(path)-1])
 }
 
 // lookup finds the value at a key path of a decoded JSON object.

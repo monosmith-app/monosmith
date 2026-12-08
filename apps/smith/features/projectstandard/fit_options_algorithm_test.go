@@ -43,7 +43,7 @@ func tsconfigStandard() protocol.StandardFileContent {
 	return protocol.StandardFileContent{
 		Project: "loader", Path: "apps/loader/tsconfig.json", Mode: protocol.StandardFile, Format: "json",
 		Content:    standardTsconfig,
-		Owned:      []string{"compilerOptions.noEmit", "compilerOptions.sourceMap", "compilerOptions.outDir"},
+		Owned:      []string{"compilerOptions.rootDir", "compilerOptions.noEmit", "compilerOptions.sourceMap", "compilerOptions.outDir"},
 		Recordable: []string{"compilerOptions.lib", "compilerOptions.types", "compilerOptions.jsx", "include"},
 	}
 }
@@ -145,5 +145,15 @@ func TestAProjectWhoseFileRecordsOptionsIsFixedBySmithStandardize(t *testing.T) 
 	}
 	if !strings.Contains(f[0].Problem, "drops compilerOptions.strict, compilerOptions.target") {
 		t.Errorf("the problem says what is dropped: %s", f[0].Problem)
+	}
+}
+
+func TestAnOwnedKeyTheFileLeavesOutStaysOut(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "apps/loader/tsconfig.json", `{"extends": "../../tsconfig.base.json", "compilerOptions": {"types": ["node"]}, "include": ["src"]}`)
+	res := protocol.StandardResult{Files: []protocol.StandardFileContent{tsconfigStandard()}}
+	a, err := Collect(root, []protocol.Project{{Name: "loader", Root: "apps/loader"}}, res, nil)
+	if err != nil || len(a.Differences) != 0 {
+		t.Fatalf("a file without rootDir already has the standard's shape: %+v %v", a.Differences, err)
 	}
 }

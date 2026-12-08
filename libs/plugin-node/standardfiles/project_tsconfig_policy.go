@@ -52,6 +52,7 @@ var ownedOptions = []string{
 	"compilerOptions.sourceMap", "compilerOptions.inlineSourceMap", "compilerOptions.inlineSources",
 	"compilerOptions.tsBuildInfoFile", "compilerOptions.incremental", "compilerOptions.composite",
 	"compilerOptions.noEmit", "compilerOptions.emitDeclarationOnly", "compilerOptions.removeComments",
+	"compilerOptions.rootDir",
 }
 
 // recordableOptions are the tsconfig keys that hold a choice of the project:
@@ -67,6 +68,12 @@ var recordableOptions = []string{
 	"compilerOptions.allowJs", "compilerOptions.checkJs", "compilerOptions.resolveJsonModule",
 	"compilerOptions.experimentalDecorators", "compilerOptions.emitDecoratorMetadata",
 	"compilerOptions.plugins",
+	// How the code runs: a bundler, CommonJS or Node's type stripping each need
+	// their own module settings, so they are the project's choice.
+	"compilerOptions.module", "compilerOptions.moduleResolution",
+	"compilerOptions.allowImportingTsExtensions", "compilerOptions.rewriteRelativeImportExtensions",
+	"compilerOptions.verbatimModuleSyntax", "compilerOptions.erasableSyntaxOnly",
+	"compilerOptions.esModuleInterop", "compilerOptions.allowSyntheticDefaultImports",
 }
 
 // bundlers are the packages of a project whose tsconfig is its framework's
