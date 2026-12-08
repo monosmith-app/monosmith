@@ -53,28 +53,41 @@ func smithDependencyFinding(root, pin string) []protocol.Finding {
 	if section == "" {
 		return nil
 	}
-	have := lockedVersion(root)
+	locked := lockedVersion(root)
+	have := locked
 	if have == "" && exactVersion.MatchString(declared) {
 		have = declared
 	}
-	if major, err := strconv.Atoi(strings.SplitN(have, ".", 2)[0]); have == "" || err != nil || major >= 3 {
+	major, err := strconv.Atoi(strings.SplitN(have, ".", 2)[0])
+	// An exact 3.x pin that no lock file installs names a smith version, not
+	// a launcher: npm has none of them, so npm install fails with ETARGET.
+	smithVersion := err == nil && major >= 3 && locked == ""
+	if have == "" || err != nil || (major >= 3 && !smithVersion) {
 		return nil
 	}
 	doc.Object(section, true).SetString(smithPackage, launcherRange)
 	files := []protocol.FileEdit{{Path: "package.json", Content: string(doc.Bytes())}}
 	remedy := "`smith doctor --fix` sets the " + smithPackage + " dependency to " + launcherRange + " and runs npm install (it asks first)"
-	if pin == "" {
+	// A 3.x pin never ran: the launcher's default (the newest smith) applies,
+	// as it does for a workspace smith convert wrote.
+	if pin == "" && !smithVersion {
 		if text, err := os.ReadFile(filepath.Join(root, workspace.FileName)); err == nil {
 			files = append(files, protocol.FileEdit{Path: workspace.FileName, Content: tomltext.SetString(string(text), "workspace", "smith", have)})
 			remedy += ", and pins [workspace] smith = \"" + have + "\" so the same smith keeps running"
 		}
 	}
+	problem := "package.json resolves monosmith " + have + ", which is smith itself; from 3.0 the package is the launcher that runs the smith smith.toml pins"
+	detail := "smith no longer publishes its versions to npm, so this dependency stays on " + have + " for good (ADR 0101)"
+	if smithVersion {
+		problem = "package.json pins monosmith " + have + ", a smith version that npm does not have, so npm install fails; the package is the launcher, which runs the smith smith.toml pins"
+		detail = "npm carries the launcher (" + launcherRange + "), not each smith version (ADR 0101)"
+	}
 	return []protocol.Finding{{
 		Check:   "the monosmith dependency is the launcher",
 		Warning: true,
 		Area:    doctorchecks.AreaDependencies,
-		Problem: "package.json resolves monosmith " + have + ", which is smith itself; from 3.0 the package is the launcher that runs the smith smith.toml pins",
-		Detail:  "smith no longer publishes its versions to npm, so this dependency stays on " + have + " for good (ADR 0101)",
+		Problem: problem,
+		Detail:  detail,
 		Remedy:  remedy,
 		Fix: &protocol.Fix{
 			Description: "depend on the monosmith launcher (" + launcherRange + ")",
