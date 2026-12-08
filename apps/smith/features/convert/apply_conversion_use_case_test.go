@@ -82,7 +82,7 @@ func TestDeleteFieldDropsAnEmptiedParent(t *testing.T) {
 	}
 }
 
-func TestConvertedRootDependsOnTheSmithThatConvertedIt(t *testing.T) {
+func TestConvertedRootDependsOnTheLauncher(t *testing.T) {
 	for version, want := range map[string]bool{"1.54.0": true, "dev": false, "1.54.0-rc.1": false} {
 		root := t.TempDir()
 		if err := os.WriteFile(filepath.Join(root, "package.json"), []byte(`{"name": "acme", "devDependencies": {"jest": "^29.0.0"}}`), 0o644); err != nil {
@@ -92,8 +92,11 @@ func TestConvertedRootDependsOnTheSmithThatConvertedIt(t *testing.T) {
 			t.Fatal(err)
 		}
 		text, _ := os.ReadFile(filepath.Join(root, "package.json"))
-		if got := strings.Contains(string(text), `"monosmith": "`+version+`"`); got != want {
-			t.Errorf("version %q: monosmith pinned = %v, want %v:\n%s", version, got, want, text)
+		if got := strings.Contains(string(text), `"monosmith": "^3"`); got != want {
+			t.Errorf("version %q: monosmith on the launcher = %v, want %v:\n%s", version, got, want, text)
+		}
+		if strings.Contains(string(text), `"monosmith": "`+version+`"`) {
+			t.Errorf("version %q: smith's own version is not on npm:\n%s", version, text)
 		}
 	}
 }

@@ -57,6 +57,10 @@ func TestTheDeclaredVersionCountsOnlyWhenExactAndUnlocked(t *testing.T) {
 	if got := smithDependencyFinding(ranged, ""); got != nil {
 		t.Errorf("a range with no lock cannot be read: %+v", got)
 	}
+	smithPin := workspaceWith(t, map[string]string{"package.json": `{"devDependencies": {"monosmith": "3.16.0"}}`, "smith.toml": "[workspace]\nname = \"acme\"\n"})
+	if got := smithDependencyFinding(smithPin, ""); len(got) != 1 || len(got[0].Fix.Files) != 1 || !strings.Contains(got[0].Fix.Files[0].Content, `"monosmith": "^3"`) {
+		t.Errorf("an exact 3.x pin with no lock is a smith version npm lacks: the fix sets ^3 and pins nothing: %+v", got)
+	}
 	none := workspaceWith(t, map[string]string{"package.json": `{"devDependencies": {"jest": "30.0.0"}}`})
 	if got := smithDependencyFinding(none, ""); got != nil {
 		t.Errorf("no monosmith dependency, no finding: %+v", got)

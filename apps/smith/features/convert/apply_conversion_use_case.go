@@ -231,6 +231,9 @@ func regeneratePipelines(root string, plan *convertplan.Plan, opts ApplyOptions,
 // SmithPackage is the npm package that installs smith.
 const SmithPackage = "monosmith"
 
+// LauncherRange is the dependency on the npm launcher (ADR 0101).
+const LauncherRange = "^3"
+
 // releasedVersion tells a smith release from a development build.
 var releasedVersion = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
 
@@ -320,11 +323,13 @@ func editRootPackage(root string, plan *convertplan.Plan, version string) error 
 		deps.SetString(name, installedRange(root, name))
 	}
 	// The root scripts call smith: a teammate who runs npm install and then
-	// npm run build gets the same smith as everyone else.
+	// npm run build gets the launcher, which runs the smith smith.toml pins.
+	// The package is the launcher from 3.0, so it takes the launcher's range,
+	// never smith's own version, which npm does not have (ADR 0101).
 	if releasedVersion.MatchString(version) {
 		deps := doc.Object("devDependencies", true)
 		if dependencies := doc.Object("dependencies", false); !deps.Has(SmithPackage) && (dependencies == nil || !dependencies.Has(SmithPackage)) {
-			deps.SetString(SmithPackage, version)
+			deps.SetString(SmithPackage, LauncherRange)
 		}
 	}
 	scripts := doc.Object("scripts", len(plan.RootScripts) > 0)
