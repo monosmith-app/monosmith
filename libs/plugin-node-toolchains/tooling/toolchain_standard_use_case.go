@@ -23,7 +23,7 @@ import (
 func (c *Toolchain) Standard(params protocol.StandardParams) (protocol.StandardResult, error) {
 	res := protocol.StandardResult{Files: []protocol.StandardFileContent{}}
 	for _, p := range params.Projects {
-		gp := protocol.GenerateParams{Kind: p.Kind, Name: p.Name, Directory: p.Root, Stack: p.Stack, Shape: p.Shape, Facts: p.Facts, Choices: params.Choices[p.Name], Settings: p.Settings[c.Name]}
+		gp := protocol.GenerateParams{Kind: p.Kind, Name: p.Name, Directory: p.Root, Stack: p.Stack, Shape: scaffolding.StandardShape(p.Shape), Facts: p.Facts, Choices: params.Choices[p.Name], Settings: p.Settings[c.Name]}
 		s := c.Setup(c.root, gp)
 		manifest := path.Join(p.Root, "package.json")
 		for _, rel := range slices.Sorted(maps.Keys(s.Files)) {

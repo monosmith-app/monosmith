@@ -71,3 +71,13 @@ func TestIsConfigNamesTheToolsConfigurationFiles(t *testing.T) {
 		}
 	}
 }
+
+func TestStandardShapeKeepsOnlyHowTheProjectBuilds(t *testing.T) {
+	got := StandardShape(map[string]string{"build.tool": "tsc", "exports.target": "dist", "jest.config": "file", "tsconfig.files": "build", "lint.config": "file"})
+	if len(got) != 2 || got["build.tool"] != "tsc" || got["exports.target"] != "dist" {
+		t.Errorf("only the build and publish keys stay: %v", got)
+	}
+	if StandardShape(map[string]string{"layout": "nx"}) != nil {
+		t.Error("a shape with no build key gives no shape")
+	}
+}
