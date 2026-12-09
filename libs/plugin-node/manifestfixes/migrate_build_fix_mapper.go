@@ -12,8 +12,10 @@ import (
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
 )
 
-// MigrateBuildFix offers to move the build of a project that compiles outside
-// the workspace's dist/ into dist/<project dir>. It is a question, never a
+// MigrateBuildFix offers to move the build of a VS Code extension that
+// compiles outside the workspace's dist/ into dist/<project dir>, where its
+// .vsix is packed. Every other Node project, an app included, builds inside its
+// own folder (ADR 0116) and gets BuildInPlaceFix instead. It is a question, never a
 // silent change: the owner picks "move" (the files the move edits are shown
 // line by line before anything is written) or "leave this project as it is".
 //

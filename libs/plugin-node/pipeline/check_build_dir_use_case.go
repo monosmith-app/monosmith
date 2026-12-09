@@ -79,9 +79,9 @@ func CheckBuildDir(workspaceRoot string, p protocol.Project, dependents ...strin
 		if refusal != "" {
 			finding.Remedy = "smith does not move this build for you, because " + refusal + ". To move it by hand: " + remedy
 		}
-		// An app that builds in its own folder still runs: it does not follow
-		// the standard, so it is a warning. A cache that restores nothing is a
-		// failure.
+		// An extension that builds in its own folder still runs, but its
+		// .vsix is packed from the workspace's dist: a warning. A cache that
+		// restores nothing is a failure.
 		finding.Warning = !broken
 	} else if mainInSource {
 		// The build goes to dist/, but main still reads the old folder.
@@ -99,11 +99,12 @@ func CheckBuildDir(workspaceRoot string, p protocol.Project, dependents ...strin
 	return finding, true
 }
 
-// appMainInSource reports the workspace-relative file that an app's
-// package.json main names, and whether it is a built JavaScript file inside
-// the project's own folder instead of the workspace's dist (ADR 0102).
+// appMainInSource reports the workspace-relative file that a VS Code
+// extension's package.json main names, and whether it is a built JavaScript
+// file inside the project's own folder instead of the workspace's dist (ADR
+// 0102, ADR 0116).
 //
-// Parameters: workspaceRoot is the workspace folder; p is the app.
+// Parameters: workspaceRoot is the workspace folder; p is the extension.
 // Returns: the resolved main ("" when unset) and true when it is in the source tree.
 func appMainInSource(workspaceRoot string, p protocol.Project) (string, bool) {
 	raw, err := os.ReadFile(filepath.Join(workspaceRoot, filepath.FromSlash(p.Root), "package.json"))
@@ -121,8 +122,9 @@ func appMainInSource(workspaceRoot string, p protocol.Project) (string, bool) {
 	return resolved, built && manifestfixes.InsideProject(p.Root, resolved) && !protocol.InBuildDir(resolved)
 }
 
-// checkLibraryBuildDir is the check of a library or package: its build stays
-// inside its folder. A build outside it fails, because main, types and exports
+// checkLibraryBuildDir is the check of every Node project but a VS Code
+// extension (a library, a package or an app): its build stays inside its
+// folder (ADR 0102, ADR 0116). A build outside it fails, because main, types and exports
 // would have to leave the package (../../dist/...): tools read them through the
 // link node_modules/<name>, where ../.. leads elsewhere, and a scoped name adds
 // one more level.

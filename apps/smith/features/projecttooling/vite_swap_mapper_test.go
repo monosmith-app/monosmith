@@ -6,8 +6,8 @@ import (
 )
 
 func TestViteConfigBuildsIntoSmithsFolderWithTheReactPlugin(t *testing.T) {
-	got := ViteConfig(ViteSettings{OutDir: "../../dist/apps/web", Base: "/web/"})
-	for _, want := range []string{"import react from '@vitejs/plugin-react'", "plugins: [react()]", "outDir:      '../../dist/apps/web'", "base:    '/web/'"} {
+	got := ViteConfig(ViteSettings{OutDir: "dist", Base: "/web/"})
+	for _, want := range []string{"import react from '@vitejs/plugin-react'", "plugins: [react()]", "outDir:      'dist'", "base:    '/web/'"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("lacks %q:\n%s", want, got)
 		}

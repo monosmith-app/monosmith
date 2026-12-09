@@ -114,7 +114,9 @@ func otherBuild(a Assessment) Outcome {
 	return Outcome{Left: []string{fmt.Sprintf("%s builds with %s (%q), which smith does not rewrite. Replace the build script with %s; its old build tools stay until then", a.Name, tool, a.Facts.BuildScript, with)}}
 }
 
-// placeTscBuild moves a tsc build into dist with the doctor's own fixes.
+// placeTscBuild moves a tsc build into dist inside the project with the
+// doctor's own fix. Every Node project, an app included, builds there (ADR
+// 0102, ADR 0116).
 func placeTscBuild(root string, a Assessment, out io.Writer) (Outcome, error) {
 	abs := filepath.Join(root, filepath.FromSlash(a.Dir))
 	config, outDir, ok := discovery.LocateOutDir(abs)
@@ -122,12 +124,7 @@ func placeTscBuild(root string, a Assessment, out io.Writer) (Outcome, error) {
 		return Outcome{Ready: true}, nil
 	}
 	p := protocol.Project{Name: a.Name, Root: a.Dir}
-	var fix *protocol.Fix
-	if a.Kind == string(protocol.ProjectApp) && a.Dir != "." {
-		fix = manifestfixes.BuildIntoDistFix(root, p, config, outDir)
-	} else {
-		fix = manifestfixes.BuildInPlaceFix(root, p, config, outDir)
-	}
+	fix := manifestfixes.BuildInPlaceFix(root, p, config, outDir)
 	if fix == nil {
 		return Outcome{Left: []string{fmt.Sprintf("%s builds into %s, and smith could not point its build at dist. Set outDir to dist in %s", a.Name, outDir, config)}}, nil
 	}
