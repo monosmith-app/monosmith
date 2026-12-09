@@ -46,10 +46,17 @@ typecheck = "tsc -p tsconfig.json --noEmit"
 }
 '''
 
+# incremental: the dev watch, which starts right after the build, re-emits nothing, so the host never
+# loads a file before tsc-alias rewrites its @shared/... imports. The build info lives in the build
+# folder, so deleting it rebuilds everything.
 "tsconfig.build.json" = '''
 {
   "extends": "./tsconfig.json",
-  "compilerOptions": { "outDir": "[[.Build]]" },
+  "compilerOptions": {
+    "outDir": "[[.Build]]",
+    "incremental": true,
+    "tsBuildInfoFile": "[[.Build]]/.tsbuildinfo"
+  },
   "exclude": ["src/**/*.[[.TestSuffix]].ts"]
 }
 '''
