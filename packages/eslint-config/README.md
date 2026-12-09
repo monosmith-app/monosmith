@@ -67,6 +67,7 @@ as a comment, so it is readable without opening node_modules.
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `monosmith/ignores`                           | paths never linted — `dist`, `coverage`, `.venv`, `__pycache__`, `.dart_tool`                  |
 | `monosmith/base`                              | JS/TS correctness — `@eslint/js`, `eslint-plugin-unicorn`, `-promise`, `-n`, `-unused-imports` |
+| `monosmith/data-field-names`                  | `.contract` and `.model` files: their fields keep the names of the data they hold (`addOnNumber`, a stored `createPassword` flag), so `unicorn/no-non-function-verb-prefix` is off there |
 | `typescript-eslint/*`                    | `typescript-eslint`'s own recommended blocks (its names, not ours)                             |
 | `monosmith/typescript`, `…/declarations`      | TS rules on top of them, no type information needed                                            |
 | `monosmith/type-aware`, `…/declarations`      | the rules that DO read types — see below                                                       |
@@ -242,6 +243,10 @@ export default monosmith({
 // vendor packages that only integrations/ may import:
 export default monosmith({ verticalSlices: { vendors: ['pg', '@azure/storage-blob', '@scanmate/*'] } })
 ```
+
+The root of `src` holds only entries: `index`, `main`, `functions` (an Azure function app's
+entry, which registers every function) and Astro's `content.config`. A declaration file names
+its role before `.d.ts` (`turndown.contract.d.ts`).
 
 **The role list is extensible, and for a front end it has to be.** The default
 roles are the back-end vocabulary. The ADR these rules come from also allows

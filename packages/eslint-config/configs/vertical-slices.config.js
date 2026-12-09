@@ -18,7 +18,8 @@ export const ROLES = ['handler', 'use-case', 'algorithm', 'policy', 'model', 'co
  */
 export const TSX_ROLES = ['route', 'component', 'section', 'hook', 'content', 'stories']
 
-const EXTENSION = String.raw`\.(?:ts|tsx|mts|cts)`
+// `.d` before `.ts`: a declaration file names its role like any other (`turndown.contract.d.ts`).
+const EXTENSION = String.raw`(?:\.d)?\.(?:ts|tsx|mts|cts)`
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 /**
  * The name pattern a production file must match, for a given role list.
@@ -40,7 +41,8 @@ export const BANNED_WORDS = ['util', 'utils', 'helper', 'helpers', 'common', 'sh
 const WHOLE_NAME_ONLY = new Set(['data', 'manager'])
 const SOURCE = new RegExp(`${EXTENSION}$`)
 // `content.config` is Astro's: a framework-mandated name that must sit at the root of src, so it is an entry like main.
-const ENTRY = new RegExp(String.raw`^(?:index|main|content\.config)${EXTENSION}$`)
+// `functions` is an Azure function app's entry: the module that registers every function with the host.
+const ENTRY = new RegExp(String.raw`^(?:index|main|functions|content\.config)${EXTENSION}$`)
 const BARREL = new RegExp(`^index${EXTENSION}$`)
 // A slice's index named as a file. Node's own ESM resolution (TypeScript's
 // `nodenext`) cannot import a directory, so `'../billing/index.ts'` (or the
@@ -563,8 +565,8 @@ export const plugin = {
  *
  * - `vertical-slices/file-role` - kebab-case names; a production file ends in
  *   its role (`.use-case.ts`, `.policy.ts`, `.algorithm.ts`... see `ROLES`); a
- *   group folder holds only slices and an optional `index`; only `index` and
- *   `main` sit at the root of `src`.
+ *   group folder holds only slices and an optional `index`; only `index`,
+ *   `main` and `functions` (an Azure function app's entry) sit at the root of `src`.
  * - `vertical-slices/no-deep-import` - another slice is reached through
  *   its `index` (`'../billing'`, or `'../billing/index.ts'` where Node's ESM
  *   resolution needs a file), never a file inside it (`'../billing/fee.policy'`)
