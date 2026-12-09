@@ -117,7 +117,7 @@ A Google Cloud (Cloud Run) functions app in TypeScript on Node.js [[index .Slots
 
 - `smith test` runs the unit tests of the function: they need no cloud tool.
 - `smith run start` builds and runs it locally.
-- `smith run build` compiles into the workspace's dist/ and `smith run package` zips the result there.
+- `smith run build` compiles into dist/ in the app, and `smith run package` zips it into the workspace's dist/.
 - The Functions Framework is a dependency of the app: no extra tool runs it locally.
 - Deploy the zip, or the source, with `gcloud run deploy` or `gcloud functions deploy` and the runtime nodejs[[index .Slots "node.major" 0]].
 '''

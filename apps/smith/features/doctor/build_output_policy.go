@@ -100,10 +100,11 @@ func shipFolder(root, glob string) string {
 
 // keepsBuildsInProject reports whether a web app built per environment was
 // given dist/<env> inside its own folder when it was added (ADR 0081).
-// buildsInPlace reports whether an output is the build of a Node library or
-// package inside its own folder, where it builds (ADR 0102).
+// buildsInPlace reports whether an output is the build of a Node project
+// inside its own folder, where it builds (ADR 0102, ADR 0116): the build task
+// or the build of one environment (build:<env>).
 func buildsInPlace(p *projectgraph.Project, task, resolved string) bool {
-	return task == "build" && p.Plugin == "node" && p.Kind != protocol.ProjectApp && p.Root != "." && strings.HasPrefix(resolved, p.Root+"/")
+	return (task == "build" || strings.HasPrefix(task, "build:")) && p.Plugin == "node" && p.Root != "." && strings.HasPrefix(resolved, p.Root+"/")
 }
 
 func keepsBuildsInProject(p *projectgraph.Project) bool {

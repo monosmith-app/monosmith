@@ -30,8 +30,8 @@ func TestGenerate(t *testing.T) {
 		}
 		return string(raw)
 	}
-	if config := read("apps/admin/angular.json"); !strings.Contains(config, `"base": "../../dist/apps/admin"`) || !strings.Contains(config, `"admin:build:development"`) {
-		t.Errorf("angular.json builds into dist/:\n%s", config)
+	if config := read("apps/admin/angular.json"); !strings.Contains(config, `"base": "dist"`) || !strings.Contains(config, `"admin:build:development"`) {
+		t.Errorf("angular.json builds into dist/ inside the app:\n%s", config)
 	}
 	if root := read("package.json"); !strings.Contains(root, `"@angular/cli"`) || strings.Contains(root, `"@angular/core"`) {
 		t.Errorf("the CLI is root tooling, the framework the app's:\n%s", root)

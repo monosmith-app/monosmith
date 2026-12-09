@@ -44,7 +44,7 @@ export default [
 	"[[.Dir]]/astro.config.mjs": `import starlight from '@astrojs/starlight'
 import { defineConfig } from 'astro/config'
 
-// The site builds into the workspace's dist/ (smith), never dist/ in the app.
+// The site builds into dist/ in the app, as every Node project builds (smith).
 export default defineConfig({
   outDir:       '[[.Build]]',
   // Bundle js-yaml from Starlight's own copy: externalised, it resolves

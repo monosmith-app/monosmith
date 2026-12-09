@@ -13,7 +13,11 @@ type PackOptions struct {
 	// BuildDir is the folder the build writes: the compiled code with the
 	// manifest and host.json beside it (AssembleFunctionApp).
 	BuildDir string
-	// Name is the project name: the zip is <Name>.zip in BuildDir.
+	// OutDir is where the stage and the zip are written: the workspace's
+	// dist/<project dir> when the app builds in its own folder (ADR 0116).
+	// Empty means BuildDir.
+	OutDir string
+	// Name is the project name: the zip is <Name>.zip in OutDir.
 	Name string
 	// WithDependencies installs the production dependencies into the zip, for
 	// a host that does not install them itself (Azure Functions).
@@ -52,8 +56,12 @@ func PackFunctionApp(o PackOptions) (string, error) {
 			return "", err
 		}
 	}
-	stage := filepath.Join(o.BuildDir, "stage")
-	zipPath := filepath.Join(o.BuildDir, o.Name+".zip")
+	out := o.OutDir
+	if out == "" {
+		out = o.BuildDir
+	}
+	stage := filepath.Join(out, "stage")
+	zipPath := filepath.Join(out, o.Name+".zip")
 	if o.CheckOnly {
 		// The check runs beside the package task of the same app, so it never
 		// touches that task's stage or zip: it lays out a stage of its own.

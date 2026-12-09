@@ -39,7 +39,7 @@ func TestDiscover(t *testing.T) {
 		t.Fatalf("web imports: %v", web.Imports)
 	}
 	build := web.Tasks["build"]
-	if !build.Cache || build.Outputs[0] != "../../dist/apps/web" || build.DependsOn[0] != "^build" || build.Command[2] != "build" {
+	if !build.Cache || build.Outputs[0] != "dist" || !strings.Contains(build.Description, "inside the project") || build.DependsOn[0] != "^build" || build.Command[2] != "build" {
 		t.Fatalf("build task: %+v", build)
 	}
 	if web.Tasks["custom"].Cache {

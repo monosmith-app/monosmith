@@ -7,7 +7,7 @@ import (
 
 func TestSettingsDefaults(t *testing.T) {
 	n := Settings{Names: DefaultNames}.Normalized()
-	if n.Default != "prd" || n.Output != OutputWorkspace || n.EnvFiles != FilesCommit {
+	if n.Default != "prd" || n.Output != OutputProject || n.EnvFiles != FilesCommit {
 		t.Errorf("got %+v", n)
 	}
 	if got := (Settings{Names: []string{"dev", "stage"}}).Normalized().Default; got != "stage" {
@@ -56,10 +56,10 @@ func TestValidateNames(t *testing.T) {
 func TestScriptsBuildEachEnvironmentIntoItsOwnFolder(t *testing.T) {
 	got := Scripts(Settings{Names: DefaultNames}, "apps/web")
 	want := map[string]string{
-		"build":     "vite build --mode prd --outDir ../../dist/apps/web/prd",
-		"build:lcl": "vite build --mode lcl --outDir ../../dist/apps/web/lcl",
-		"build:dev": "vite build --mode dev --outDir ../../dist/apps/web/dev",
-		"build:uat": "vite build --mode uat --outDir ../../dist/apps/web/uat",
+		"build":     "vite build --mode prd --outDir dist/prd",
+		"build:lcl": "vite build --mode lcl --outDir dist/lcl",
+		"build:dev": "vite build --mode dev --outDir dist/dev",
+		"build:uat": "vite build --mode uat --outDir dist/uat",
 		"start":     "vite --mode lcl",
 	}
 	if len(got) != len(want) {
@@ -70,11 +70,11 @@ func TestScriptsBuildEachEnvironmentIntoItsOwnFolder(t *testing.T) {
 			t.Errorf("%s = %q, want %q", k, got[k], v)
 		}
 	}
-	inside := Scripts(Settings{Names: []string{"dev", "prd"}, Output: OutputProject}, "apps/web")
-	if inside["build:dev"] != "vite build --mode dev --outDir dist/dev" || inside["build"] != "vite build --mode prd --outDir dist/prd" {
-		t.Errorf("got %v", inside)
+	central := Scripts(Settings{Names: []string{"dev", "prd"}, Output: OutputWorkspace}, "apps/web")
+	if central["build:dev"] != "vite build --mode dev --outDir ../../dist/apps/web/dev" || central["build"] != "vite build --mode prd --outDir ../../dist/apps/web/prd" {
+		t.Errorf("the workspace output builds into dist/apps/web: %v", central)
 	}
-	if _, ok := inside["start"]; ok {
+	if _, ok := central["start"]; ok {
 		t.Error("start keeps the plain dev server when there is no lcl")
 	}
 }

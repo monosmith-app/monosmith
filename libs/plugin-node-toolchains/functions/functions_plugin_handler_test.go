@@ -111,15 +111,15 @@ func TestGenerateWritesAnAppForEveryHostAndTrigger(t *testing.T) {
 						t.Errorf("a task runs a copied script: %q", script)
 					}
 				}
-				wantStart := map[string]string{"azure-functions": "func start --script-root ../../dist/apps/api", "aws-lambda": "sam local ", "gcp-functions": "functions-framework --target="}[host]
-				if !strings.Contains(manifest.Scripts["start"], wantStart) {
-					t.Errorf("start runs the tool of the host: %q", manifest.Scripts["start"])
+				wantStart := map[string]string{"azure-functions": "func start", "aws-lambda": "sam local ", "gcp-functions": "functions-framework --target="}[host]
+				if !strings.Contains(manifest.Scripts["start"], wantStart) || strings.Contains(manifest.Scripts["start"], "--script-root") || strings.Contains(manifest.Scripts["start"], "cd ") {
+					t.Errorf("start runs the tool of the host from the project folder: %q", manifest.Scripts["start"])
 				}
 				if !strings.Contains(manifest.Scripts["build"], "&&") {
 					t.Errorf("a script is shell text, not HTML-escaped: %q", manifest.Scripts["build"])
 				}
-				if !strings.Contains(read("tsconfig.build.json"), `"outDir": "../../dist/apps/api/dist"`) {
-					t.Errorf("the build goes to the workspace dist/:\n%s", read("tsconfig.build.json"))
+				if !strings.Contains(read("tsconfig.build.json"), `"outDir": "dist"`) {
+					t.Errorf("the build goes to dist/ inside the app:\n%s", read("tsconfig.build.json"))
 				}
 				read("src/features/greeting/greet.use-case.ts")
 				read("src/features/greeting-function/greeting.handler.ts")
@@ -138,7 +138,7 @@ func TestGenerateWritesAnAppForEveryHostAndTrigger(t *testing.T) {
 					}
 				case "aws-lambda":
 					template := read("template.yaml")
-					for _, want := range []string{"Transform: AWS::Serverless-2016-10-31", "Runtime: nodejs24.x", "CodeUri: ../../dist/apps/api", "Handler: dist/features/greeting-function/greeting.handler.handler"} {
+					for _, want := range []string{"Transform: AWS::Serverless-2016-10-31", "Runtime: nodejs24.x", "CodeUri: .", "Handler: dist/features/greeting-function/greeting.handler.handler"} {
 						if !strings.Contains(template, want) {
 							t.Errorf("template.yaml lacks %q:\n%s", want, template)
 						}
@@ -231,8 +231,8 @@ func TestAzureDevRunsTheCompilerAndTheHostWithADebugger(t *testing.T) {
 	if http["dev"] != "npm run build && run-p watch host" || !strings.Contains(http["watch"], "--watch") {
 		t.Errorf("an HTTP app builds once, then watches beside the host: %v", http)
 	}
-	if !strings.Contains(http["host"], "--script-root ../../dist/apps/fn") || !strings.Contains(http["host"], "--inspect=9229 --enable-source-maps") {
-		t.Errorf("the host runs the build with a debugger and source maps: %s", http["host"])
+	if strings.Contains(http["host"], "--script-root") || !strings.Contains(http["host"], "--inspect=9229 --enable-source-maps") {
+		t.Errorf("the host runs the app from its folder with a debugger and source maps: %s", http["host"])
 	}
 	if azureDevTasks("apps/fn", "queue")["dev"] != "npm run build && run-p azurite watch host" {
 		t.Error("a trigger that needs storage starts Azurite too")

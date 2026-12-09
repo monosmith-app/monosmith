@@ -81,10 +81,12 @@ func describe(workspaceRoot, root, manifest string) (protocol.Project, error) {
 	if lint, ok := InferredLintTask(filepath.Join(workspaceRoot, filepath.FromSlash(root)), pkg); ok {
 		project.Tasks["lint"] = lint
 	}
-	// A library or package builds inside its own folder (ADR 0102): its build
-	// task caches the folder the build writes there, dist by default.
+	// A Node project, app or library, builds inside its own folder (ADR 0102,
+	// ADR 0116): its build task caches the folder the build writes there, dist
+	// by default.
 	if build, ok := project.Tasks["build"]; ok && !BuildsLikeApp(project.Kind, pkg.Engines.VSCode != "") && root != "." {
 		build.Outputs = []string{"dist"}
+		build.Description = "Compile into dist/ inside the project"
 		if _, outDir, found := LocateOutDir(filepath.Join(workspaceRoot, filepath.FromSlash(root))); found && path.Clean(filepath.ToSlash(outDir)) != "." {
 			build.Outputs = []string{path.Clean(filepath.ToSlash(outDir))}
 		}

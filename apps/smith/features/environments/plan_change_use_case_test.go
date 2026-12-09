@@ -23,7 +23,7 @@ func TestAddingAnEnvironmentCreatesItsFileAndScript(t *testing.T) {
 	if !strings.Contains(c.Created[".env.qa"], "never put a secret here") {
 		t.Errorf("the file has the warning: %v", c.Created)
 	}
-	if c.ScriptsAdded["build:qa"] != "vite build --mode qa --outDir ../../dist/apps/web/qa" {
+	if c.ScriptsAdded["build:qa"] != "vite build --mode qa --outDir dist/qa" {
 		t.Errorf("scripts %v", c.ScriptsAdded)
 	}
 	if strings.Join(c.After.Names, ",") != "lcl,dev,uat,prd,qa" {
@@ -103,7 +103,7 @@ func TestApplyWritesFilesScriptsAndSettings(t *testing.T) {
 		t.Errorf("a file that exists is never replaced: %q", got)
 	}
 	pkg := read(filepath.Join(app, "package.json"))
-	if !strings.Contains(pkg, `"build:qa": "vite build --mode qa --outDir ../../dist/apps/web/qa"`) || strings.Contains(pkg, "build:dev") {
+	if !strings.Contains(pkg, `"build:qa": "vite build --mode qa --outDir dist/qa"`) || strings.Contains(pkg, "build:dev") {
 		t.Errorf("package.json:\n%s", pkg)
 	}
 	if got := read(filepath.Join(root, "smith.toml")); !strings.Contains(got, `environments = ["prd", "qa"]`) {

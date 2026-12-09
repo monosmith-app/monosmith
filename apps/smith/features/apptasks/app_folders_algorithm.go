@@ -2,6 +2,7 @@ package apptasks
 
 import (
 	"fmt"
+	"os"
 	"path"
 	"path/filepath"
 	"strings"
@@ -13,8 +14,13 @@ import (
 type Folders struct {
 	// Project is the project folder: where the command runs.
 	Project string
-	// Build is the folder the project builds into: dist/<project dir>.
+	// Build is the folder that holds the app as its host runs it: the project
+	// folder for a Node app, which builds in its own dist (ADR 0116), else
+	// dist/<project dir>.
 	Build string
+	// Out is the workspace's dist/<project dir>: where a package command
+	// writes its stage and its zip.
+	Out string
 	// ElectronApp is the work folder that Electron runs and Forge packs:
 	// dist/electron/<project dir>/app (ADR 0092).
 	ElectronApp string
@@ -39,9 +45,15 @@ func AppFolders(workspaceRoot, projectDir string) (Folders, error) {
 		build = protocol.ProjectBuildDir(root)
 		app = protocol.BuildDir + "/electron/" + root + "/app"
 	}
+	out := filepath.Join(workspaceRoot, filepath.FromSlash(build))
+	buildDir := out
+	if _, err := os.Stat(filepath.Join(projectDir, "package.json")); err == nil && root != "." {
+		buildDir = projectDir
+	}
 	return Folders{
 		Project:     projectDir,
-		Build:       filepath.Join(workspaceRoot, filepath.FromSlash(build)),
+		Build:       buildDir,
+		Out:         out,
 		ElectronApp: filepath.Join(workspaceRoot, filepath.FromSlash(app)),
 		Name:        filepath.Base(projectDir),
 	}, nil

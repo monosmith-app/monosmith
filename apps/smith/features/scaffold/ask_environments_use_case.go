@@ -138,9 +138,9 @@ func askEnvironmentChoices(s webenv.Settings, in *bufio.Reader, out io.Writer) w
 	}
 	if s.Output == "" {
 		s.Output = choiceprompt.Ask("Where do the builds go?", []choiceprompt.Option{
-			{Label: "workspace", Value: webenv.OutputWorkspace, Hint: "dist/apps/<app>/<name> at the workspace root, with every other build (default)"},
-			{Label: "project", Value: webenv.OutputProject, Hint: "dist/<name> inside the app's own folder; smith doctor then accepts it"},
-		}, webenv.OutputWorkspace, in, out)
+			{Label: "project", Value: webenv.OutputProject, Hint: "dist/<name> inside the app's own folder, as every Node app builds (default)"},
+			{Label: "workspace", Value: webenv.OutputWorkspace, Hint: "dist/apps/<app>/<name> at the workspace root"},
+		}, webenv.OutputProject, in, out)
 	}
 	if s.EnvFiles == "" {
 		s.EnvFiles = choiceprompt.Ask("The .env.<name> files hold VITE_ values, which end up in the browser, so they hold no secret. Commit them?", []choiceprompt.Option{

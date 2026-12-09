@@ -56,6 +56,15 @@ func Prune(req Request) (Result, error) {
 	res := Result{Out: out}
 	ws := req.WorkspaceRoot
 	outDir := filepath.Join(ws, filepath.FromSlash(out))
+	// An app that builds in its own folder (ADR 0116): the deploy output gets
+	// a copy of that build, so the image holds dist/ beside the package.json
+	// as the project does, and main reads the same path.
+	own := filepath.Join(ws, filepath.FromSlash(req.Root), "dist")
+	if info, err := os.Stat(own); err == nil && info.IsDir() && out == protocol.ProjectBuildDir(req.Root) {
+		if err := copyTree(own, filepath.Join(outDir, "dist")); err != nil {
+			return res, err
+		}
+	}
 	if _, err := os.Stat(outDir); errors.Is(err, fs.ErrNotExist) {
 		return res, fmt.Errorf("%s does not exist: build %s first (smith run build -p %s)", out, req.Root, path.Base(req.Root))
 	}
@@ -72,7 +81,7 @@ func Prune(req Request) (Result, error) {
 	if err != nil {
 		return res, err
 	}
-	if out == protocol.ProjectBuildDir(req.Root) {
+	if out == protocol.ProjectBuildDir(req.Root) && !isDir(own) {
 		// The package.json is read from the build directory now.
 		raw = []byte(releasing.RelativeToBuild(string(raw), req.Root))
 	}
@@ -207,4 +216,10 @@ func installLockfile(ws, outDir string) error {
 		return fmt.Errorf("npm install --package-lock-only in %s: %w", strings.TrimPrefix(filepath.ToSlash(outDir), filepath.ToSlash(ws)+"/"), err)
 	}
 	return nil
+}
+
+// isDir reports whether p is a folder.
+func isDir(p string) bool {
+	info, err := os.Stat(p)
+	return err == nil && info.IsDir()
 }

@@ -58,12 +58,11 @@ func PackageTask(host, root string) string {
 // (TriggerHTTP, "queue", "blob" or "timer"), unused for Azure and Electron.
 // Returns the script text.
 func StartTask(host, root, trigger string) string {
-	build := protocol.BuildDirFromProject(root)
 	switch host {
 	case Electron:
 		return "npm run build && cd " + electronAppDir(root) + " && npx electron ."
 	case Azure:
-		return "npm run build && func start --script-root " + build
+		return "npm run build && func start"
 	case AWS:
 		if trigger == TriggerHTTP {
 			return "npm run build && sam local start-api"
@@ -74,7 +73,7 @@ func StartTask(host, root, trigger string) string {
 		if target == "" {
 			target = "processObject"
 		}
-		text := "npm run build && cd " + build + " && npx functions-framework --target=" + target
+		text := "npm run build && npx functions-framework --target=" + target
 		if trigger != TriggerHTTP {
 			text += " --signature-type=cloudevent"
 		}

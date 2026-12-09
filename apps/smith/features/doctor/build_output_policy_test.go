@@ -61,7 +61,7 @@ func TestAnAllowedOutputOutsideDistIsNotReported(t *testing.T) {
 	}
 }
 
-func TestAWebAppThatKeepsItsBuildsInTheProjectIsNotReported(t *testing.T) {
+func TestAWebAppThatKeepsItsEnvironmentBuildsInTheProjectIsNotReported(t *testing.T) {
 	web := &projectgraph.Project{Plugin: "node", Project: protocol.Project{Name: "web", Root: "apps/web", Kind: protocol.ProjectApp, Tasks: map[string]protocol.Task{
 		"build":     {Outputs: []string{"dist/prd"}},
 		"build:uat": {Outputs: []string{"dist/uat"}},
@@ -70,12 +70,16 @@ func TestAWebAppThatKeepsItsBuildsInTheProjectIsNotReported(t *testing.T) {
 		t.Errorf("the owner chose dist/<env> in the app: %v", got)
 	}
 	web.Settings = nil
+	if got := OutsideBuildDir([]*projectgraph.Project{web}); len(got) != 0 {
+		t.Errorf("without the choice a Node app still builds in its own folder (ADR 0116): %v", got)
+	}
+	web.Plugin = "go"
 	if got := OutsideBuildDir([]*projectgraph.Project{web}); len(got) != 2 {
-		t.Errorf("without the choice both are reported: %v", got)
+		t.Errorf("a project of another plugin builds into the workspace's dist, so both are reported: %v", got)
 	}
 }
 
-func TestALibraryBuildingInsideItsFolderIsNotReported(t *testing.T) {
+func TestANodeProjectBuildingInsideItsFolderIsNotReported(t *testing.T) {
 	lib := &projectgraph.Project{Plugin: "node", Project: protocol.Project{Name: "models", Root: "libs/models", Kind: protocol.ProjectLib, Tasks: map[string]protocol.Task{
 		"build": {Outputs: []string{"dist"}},
 	}}}
@@ -83,7 +87,11 @@ func TestALibraryBuildingInsideItsFolderIsNotReported(t *testing.T) {
 		t.Errorf("a library builds in its own folder (ADR 0102): %v", got)
 	}
 	lib.Kind = protocol.ProjectApp
+	if got := OutsideBuildDir([]*projectgraph.Project{lib}); len(got) != 0 {
+		t.Errorf("an app builds in its own folder too (ADR 0116): %v", got)
+	}
+	lib.Tasks = map[string]protocol.Task{"build": {Outputs: []string{"../shared-out"}}}
 	if got := OutsideBuildDir([]*projectgraph.Project{lib}); len(got) != 1 {
-		t.Errorf("an app builds into the workspace's dist: %v", got)
+		t.Errorf("a build outside both its folder and the workspace's dist is reported: %v", got)
 	}
 }

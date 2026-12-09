@@ -162,7 +162,7 @@ commits them as one operation that smith undo can revert.`,
 	cmd.Flags().StringVar(&like, "like", "", "copy the build, test, layout and lint of this project instead of what most siblings share; the plan and the output show what was taken")
 	cmd.Flags().StringSliceVar(&envFlags.Environments, "environments", nil, "a web app: the environments it is built for, comma separated (lcl,dev,uat,prd), or none for one build; asked in a terminal, required without one")
 	cmd.Flags().StringVar(&envFlags.Default, "default-environment", "", "a web app: the environment the task build builds, which CI and releases use (default: prd, else the last)")
-	cmd.Flags().StringVar(&envFlags.Output, "environment-output", "", "a web app: where the builds go, workspace (dist/apps/<app>/<env>, default) or project (dist/<env> in the app)")
+	cmd.Flags().StringVar(&envFlags.Output, "environment-output", "", "a web app: where the builds go, project (dist/<env> in the app, default) or workspace (dist/apps/<app>/<env>)")
 	cmd.Flags().StringVar(&envFlags.EnvFiles, "env-files", "", "a web app: commit the .env.<env> files (commit, default) or only an .env.example (example)")
 	cmd.Flags().BoolVar(&verbose, "verbose", false, "show the package manager's output as it runs (it is shown only if it fails otherwise)")
 	cmd.Flags().StringArrayVar(&choices, "choice", nil, "answer a choice of the workspace's recipe, name=answer (repeatable); the rest are asked in a terminal")

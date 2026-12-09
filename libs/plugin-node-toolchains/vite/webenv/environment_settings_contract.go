@@ -11,9 +11,10 @@ import (
 
 // Where the build of an environment goes.
 const (
-	// OutputWorkspace is dist/apps/<app>/<env> in the workspace (the default).
+	// OutputWorkspace is dist/apps/<app>/<env> in the workspace.
 	OutputWorkspace = "workspace"
-	// OutputProject is dist/<env> in the app's own folder.
+	// OutputProject is dist/<env> in the app's own folder (the default: every
+	// Node app builds in its own folder, ADR 0116).
 	OutputProject = "project"
 )
 
@@ -60,7 +61,7 @@ func (s Settings) Normalized() Settings {
 		}
 	}
 	if out.Output == "" {
-		out.Output = OutputWorkspace
+		out.Output = OutputProject
 	}
 	if out.EnvFiles == "" {
 		out.EnvFiles = FilesCommit

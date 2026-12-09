@@ -110,10 +110,9 @@ func addAppTasks(plan choicedata.Plan, root string) {
 // TypeScript sources. A trigger other than HTTP needs storage, so dev starts
 // Azurite too.
 func azureDevTasks(root, trigger string) map[string]string {
-	build := protocol.BuildDirFromProject(root)
 	tasks := map[string]string{
 		"watch":   "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
-		"host":    "func start --javascript --script-root " + build + ` --language-worker -- "--inspect=9229 --enable-source-maps"`,
+		"host":    `func start --javascript --language-worker -- "--inspect=9229 --enable-source-maps"`,
 		"azurite": "azurite --silent --location ./.azurite",
 		"dev":     "npm run build && run-p watch host",
 	}

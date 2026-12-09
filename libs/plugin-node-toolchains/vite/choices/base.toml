@@ -13,8 +13,6 @@ dev_dependencies = ["typescript", "vite", "@monosmith/tsconfig"]
 [tasks]
 build = "vite build"
 start = "vite"
-# dev is the name every Node project runs while it is developed; for a web app it is Vite's dev server.
-dev = "vite"
 
 [slots]
 "tsconfig.include" = ["src/**/*.ts"]
@@ -53,13 +51,13 @@ dev = "vite"
 </html>
 '''
 
-# The build goes to the workspace's dist/, in the layout @monosmith/eslint-config formats
+# The build goes to dist/ in the app (ADR 0116), in the layout @monosmith/eslint-config formats
 # (aligned values).
 "vite.config.ts" = '''
 [[range index .Slots "vite.imports"]][[.]]
 [[end]]import { defineConfig } from 'vite'
 
-// The build goes to the workspace's dist/ (smith), never dist/ in the app.
+// The build goes to dist/ in the app, as every Node project builds (smith).
 export default defineConfig({
 [[if index .Slots "vite.plugins"]]  plugins: [[ "[" ]][[range $i, $p := index .Slots "vite.plugins"]][[if $i]], [[end]][[$p]][[end]]],
 [[end]][[.ViteAlias]]  build:[[if and (index .Slots "vite.plugins") (not .ViteAlias)]]   [[else]] [[end]]{

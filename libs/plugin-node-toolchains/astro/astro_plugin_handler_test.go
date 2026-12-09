@@ -30,7 +30,7 @@ func TestGenerate(t *testing.T) {
 		}
 		return string(raw)
 	}
-	if config := read("apps/handbook/astro.config.mjs"); !strings.Contains(config, "outDir:       '../../dist/apps/handbook',") || !strings.Contains(config, "title:   'handbook',") {
+	if config := read("apps/handbook/astro.config.mjs"); !strings.Contains(config, "outDir:       'dist',") || !strings.Contains(config, "title:   'handbook',") {
 		t.Errorf("astro.config.mjs:\n%s", config)
 	}
 	if lint := read("apps/handbook/eslint.config.mjs"); !strings.Contains(lint, "import workspace from '../../eslint.config.mjs'") {

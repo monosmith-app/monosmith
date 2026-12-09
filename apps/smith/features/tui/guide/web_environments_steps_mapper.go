@@ -100,8 +100,8 @@ func webEnvironmentSteps(offers []ChoiceOffer) []Step {
 			}},
 		{Key: envDefaultKey, Prompt: words.Say("guide.web_environments_steps.which_environment_is_smith_run_build"), Skip: unless(envsCustom, envsDetails), OptionsFor: envDefaultOptions},
 		{Key: envOutputKey, Prompt: words.Say("guide.web_environments_steps.where_do_the_builds_go"), Skip: unless(envsDetails), Options: []Option{
-			{Label: words.Say("guide.web_environments_steps.in_the_workspace"), Value: webenv.OutputWorkspace, Hint: words.Say("guide.web_environments_steps.default_dist_apps_app_name_with")},
 			{Label: words.Say("guide.web_environments_steps.in_the_project"), Value: webenv.OutputProject, Hint: words.Say("guide.web_environments_steps.dist_name_in_the_app_s")},
+			{Label: words.Say("guide.web_environments_steps.in_the_workspace"), Value: webenv.OutputWorkspace, Hint: words.Say("guide.web_environments_steps.default_dist_apps_app_name_with")},
 		}},
 		{Key: envFilesKey, Prompt: words.Say("guide.web_environments_steps.the_env_files_hold_vite_values"), Skip: unless(envsDetails), Options: []Option{
 			{Label: words.Say("guide.web_environments_steps.yes_keep_the_env_files_in"), Value: webenv.FilesCommit, Hint: words.Say("guide.web_environments_steps.default_ci_builds_with_them")},
@@ -159,7 +159,7 @@ func webEnvironmentArgs(a map[string][]string, offers []ChoiceOffer) []string {
 	return []string{
 		"--environments", strings.Join(names, ","),
 		"--default-environment", orElse(first(a, envDefaultKey), webenv.Settings{Names: names}.Normalized().Default),
-		"--environment-output", orElse(first(a, envOutputKey), webenv.OutputWorkspace),
+		"--environment-output", orElse(first(a, envOutputKey), webenv.OutputProject),
 		"--env-files", orElse(first(a, envFilesKey), webenv.FilesCommit),
 	}
 }

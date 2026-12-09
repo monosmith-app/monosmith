@@ -13,10 +13,11 @@ import (
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
 )
 
-// CheckBuildDir checks where a project that builds compiles (ADR 0102). An app
-// compiles into the workspace's dist/<project dir>, its deploy output; a
-// library or package compiles inside its own folder (dist), so package.json's
-// main, types and exports lead to files of the package for every tool. The
+// CheckBuildDir checks where a project that builds compiles (ADR 0102, ADR
+// 0116). Every Node project, an app included, compiles inside its own folder
+// (dist), so package.json's main, types and exports lead to files of the
+// package for every tool; only a VS Code extension compiles into the
+// workspace's dist/<project dir>, where its .vsix is packed. The
 // folder is the --outDir of the build script, or else the outDir of its
 // tsconfig.build.json (or tsconfig.json).
 func CheckBuildDir(workspaceRoot string, p protocol.Project, dependents ...string) (protocol.Finding, bool) {

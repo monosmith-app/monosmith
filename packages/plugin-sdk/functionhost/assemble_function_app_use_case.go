@@ -29,6 +29,11 @@ var assembledFiles = []string{"package.json", "host.json", "local.settings.json"
 // compiler wrote the code into.
 // Returns an error when the folder, a copy or the link cannot be written.
 func AssembleFunctionApp(projectDir, buildDir string) error {
+	if same, err := sameFolder(projectDir, buildDir); err != nil || same {
+		// The app builds in its own folder (ADR 0116): its manifest, host.json
+		// and node_modules are already where the host looks.
+		return err
+	}
 	if err := os.MkdirAll(buildDir, 0o755); err != nil {
 		return err
 	}
@@ -39,6 +44,19 @@ func AssembleFunctionApp(projectDir, buildDir string) error {
 		}
 	}
 	return linkProjectDependencies(projectDir, buildDir)
+}
+
+// sameFolder reports whether two paths name the same folder.
+func sameFolder(a, b string) (bool, error) {
+	absA, err := filepath.Abs(a)
+	if err != nil {
+		return false, err
+	}
+	absB, err := filepath.Abs(b)
+	if err != nil {
+		return false, err
+	}
+	return filepath.Clean(absA) == filepath.Clean(absB), nil
 }
 
 // linkProjectDependencies points buildDir/node_modules at the project's own

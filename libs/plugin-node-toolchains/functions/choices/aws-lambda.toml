@@ -31,7 +31,7 @@ Resources:
   GreetingFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: [[.Build]]
+      CodeUri: .
       Handler: dist/features/greeting-function/greeting.handler.handler
       Events:
 [[- if eq $t "http"]]
@@ -206,7 +206,7 @@ An AWS Lambda app in TypeScript on Node.js [[index .Slots "node.major" 0]], made
 
 - `smith test` runs the unit tests of the function: they need no cloud tool.
 - `smith run start` builds and runs it locally.
-- `smith run build` compiles into the workspace's dist/ and `smith run package` zips the result there.
+- `smith run build` compiles into dist/ in the app, and `smith run package` zips it into the workspace's dist/.
 - template.yaml is the SAM template (Runtime nodejs[[index .Slots "node.major" 0]].x); events/greeting.json is the sample event.
 - Running it locally needs the SAM CLI (`sam`) and Docker; `smith doctor` checks the CLI.
 '''

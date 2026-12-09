@@ -18,16 +18,16 @@ func TestCheckBuildDir(t *testing.T) {
 	}
 	builds := map[string]protocol.Task{"build": {}}
 	write("apps/web/tsconfig.json", "{\n  // ours\n  \"compilerOptions\": { \"outDir\": \"../../dist/apps/web\" }\n}\n")
-	if f, ok := CheckBuildDir(ws, protocol.Project{Name: "web", Root: "apps/web", Kind: protocol.ProjectApp, Tasks: builds}); !ok || !f.OK {
-		t.Fatalf("web: %+v %v", f, ok)
+	if f, ok := CheckBuildDir(ws, protocol.Project{Name: "own", Root: "apps/own", Kind: protocol.ProjectApp, Tasks: builds}); ok {
+		t.Fatalf("an app with no outDir smith can read is not reported: %+v", f)
 	}
-	write("apps/old/tsconfig.build.json", `{"compilerOptions": {"outDir": "dist"}}`)
-	f, ok := CheckBuildDir(ws, protocol.Project{Name: "old", Root: "apps/old", Kind: protocol.ProjectApp, Tasks: builds})
-	if !ok || f.OK || f.Remedy == "" {
-		t.Fatalf("old: %+v", f)
+	write("apps/new/tsconfig.build.json", `{"compilerOptions": {"outDir": "dist"}}`)
+	if f, ok := CheckBuildDir(ws, protocol.Project{Name: "new", Root: "apps/new", Kind: protocol.ProjectApp, Tasks: builds}); !ok || !f.OK {
+		t.Fatalf("an app builds into its own dist (ADR 0116): %+v %v", f, ok)
 	}
-	if f.Fix != nil {
-		t.Fatalf("a package without a package.json has nothing to edit: %+v", f.Fix)
+	f, ok := CheckBuildDir(ws, protocol.Project{Name: "web", Root: "apps/web", Kind: protocol.ProjectApp, Tasks: builds})
+	if !ok || f.OK || f.Remedy == "" || !strings.Contains(f.Problem, "dist/apps/web") {
+		t.Fatalf("an app that builds into the workspace's dist is reported: %+v", f)
 	}
 	if _, ok := CheckBuildDir(ws, protocol.Project{Name: "ui", Root: "libs/ui"}); ok {
 		t.Fatal("a project without a build has nothing to check")
@@ -40,6 +40,11 @@ func TestAMisplacedBuildOffersAQuestionOrRefusesWithTheReason(t *testing.T) {
 	_ = os.MkdirAll(dir, 0o755)
 	_ = os.WriteFile(filepath.Join(dir, "package.json"), []byte(`{"name":"@a/kit","private":true,"main":"./dist/index.js","scripts":{"build":"esbuild src/index.ts --outdir=dist"}}`), 0o644)
 	p := protocol.Project{Name: "kit", Root: "packages/kit", Kind: protocol.ProjectApp, Exports: []string{"@a/kit"}, Tasks: map[string]protocol.Task{"build": {Outputs: []string{"../../dist/packages/kit"}}}}
+	if f, ok := CheckBuildDir(ws, p); !ok || !f.OK {
+		t.Fatalf("an app that builds into its own dist is right: %+v", f)
+	}
+	// A VS Code extension still builds into the workspace's dist/<project dir>.
+	p.Stack = "vscode-extension"
 
 	f, ok := CheckBuildDir(ws, p)
 	if !ok || f.OK || f.Fix == nil || len(f.Fix.Choices) != 1 || len(f.Fix.Files) != 0 {
@@ -75,12 +80,12 @@ func TestTheBuildScriptsOutDirFlagIsTheOutputFolder(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(dir, "tsconfig.json"), []byte(`{"compilerOptions": {"outDir": "dist"}}`), 0o644)
 
 	_ = os.WriteFile(filepath.Join(dir, "package.json"), []byte(`{"scripts":{"build":"tsc -p tsconfig.build.json --outDir ../../dist/libs/kit"}}`), 0o644)
-	if f, ok := CheckBuildDir(ws, p); !ok || !f.OK {
+	if f, ok := CheckBuildDir(ws, p); !ok || f.OK || !strings.Contains(f.Problem, "dist/libs/kit") {
 		t.Fatalf("the flag wins over the tsconfig: %+v %v", f, ok)
 	}
 	_ = os.WriteFile(filepath.Join(dir, "package.json"), []byte(`{"scripts":{"build":"tsc --outDir=lib"}}`), 0o644)
-	if f, ok := CheckBuildDir(ws, p); !ok || f.OK || f.Remedy == "" {
-		t.Fatalf("a flag inside the source tree is flagged: %+v %v", f, ok)
+	if f, ok := CheckBuildDir(ws, p); !ok || !f.OK {
+		t.Fatalf("a flag inside the project's folder is right: %+v %v", f, ok)
 	}
 }
 
@@ -121,15 +126,16 @@ func TestALibraryBuildsInsideItsOwnFolder(t *testing.T) {
 	write("apps/tool/tsconfig.json", `{"compilerOptions": {"outDir": "dist"}}`)
 	write("apps/tool/package.json", `{"name": "tool", "scripts": {"build": "tsc"}}`)
 	app, _ := CheckBuildDir(ws, protocol.Project{Name: "tool", Root: "apps/tool", Kind: protocol.ProjectApp, Tasks: builds})
-	if app.OK || !app.Warning || app.Fix == nil {
-		t.Errorf("an app still builds into the workspace's dist, and one that builds in its own folder is a warning with a fix: %+v", app)
+	if !app.OK || app.Warning {
+		t.Errorf("an app builds inside its own folder like a library (ADR 0116): %+v", app)
 	}
 }
 
 // The layout of a function app that passed doctor: the build script names a
-// release tsconfig that writes under dist/, while main and the host read the
-// project's own dist.
-func TestAnAppWhoseMainReadsItsOwnFolderIsAWarningWithTheStandardFix(t *testing.T) {
+// release tsconfig that writes under the workspace's dist/, while main and the
+// host read the project's own dist. The app builds inside its own folder
+// (ADR 0116), so the release build is the one that leaves it.
+func TestAnAppWhoseReleaseBuildLeavesItsFolderFailsWithTheInPlaceFix(t *testing.T) {
 	ws := t.TempDir()
 	write := func(rel, body string) {
 		p := filepath.Join(ws, filepath.FromSlash(rel))
@@ -143,32 +149,22 @@ func TestAnAppWhoseMainReadsItsOwnFolderIsAWarningWithTheStandardFix(t *testing.
 	api := protocol.Project{Name: "api", Root: "apps/api", Kind: protocol.ProjectApp, Tasks: map[string]protocol.Task{"build": {}}}
 
 	f, ok := CheckBuildDir(ws, api)
-	if !ok || f.OK || !f.Warning || !strings.Contains(f.Problem, "apps/api/dist/functions.js") || f.Fix == nil {
-		t.Fatalf("main in the source tree is a warning with a fix: %+v", f)
+	if !ok || f.OK || f.Warning || !strings.Contains(f.Problem, "dist/apps/api/dist") || f.Fix == nil {
+		t.Fatalf("a build outside the app's folder fails with a fix: %+v", f)
 	}
 	edits := map[string]protocol.FileEdit{}
 	for _, e := range f.Fix.Files {
 		edits[e.Path] = e
 	}
-	if !edits["apps/api/tsconfig.release.json"].Delete || edits["apps/api/tsconfig.release.json.pre-smith"].Content == "" || edits["apps/api/tsconfig.build.json.pre-smith"].Content == "" {
-		t.Errorf("the replaced files are kept as .pre-smith and the release tsconfig goes: %+v", f.Fix.Files)
+	if release := edits["apps/api/tsconfig.release.json"].Content; !strings.Contains(release, `"outDir": "./dist"`) {
+		t.Errorf("the release build moves into the app's dist:\n%s", release)
 	}
-	build := edits["apps/api/tsconfig.build.json"].Content
-	if strings.Contains(build, "outDir") || !strings.Contains(build, `"resolveFullPaths": true`) {
-		t.Errorf("the standard build tsconfig names no folder and keeps tsc-alias:\n%s", build)
+	if pkg := edits["apps/api/package.json"].Content; !strings.Contains(pkg, `"main": "dist/functions.js"`) || !strings.Contains(pkg, `"start": "func start"`) {
+		t.Errorf("main already reads the app's dist and stays:\n%s", pkg)
 	}
-	pkg := edits["apps/api/package.json"].Content
-	for _, want := range []string{
-		`"main": "../../dist/apps/api/functions.js"`,
-		`"build": "tsc -p tsconfig.build.json --outDir ../../dist/apps/api && tsc-alias -p tsconfig.build.json --outDir ../../dist/apps/api"`,
-		`"build:dev": "tsc -p tsconfig.build.json --outDir ../../dist/apps/api && tsc-alias -p tsconfig.build.json --outDir ../../dist/apps/api"`,
-		`"start": "func start"`,
-	} {
-		if !strings.Contains(pkg, want) {
-			t.Errorf("package.json lacks %s:\n%s", want, pkg)
+	for _, kept := range []string{"apps/api/tsconfig.json", "apps/api/tsconfig.build.json"} {
+		if _, touched := edits[kept]; touched {
+			t.Errorf("%s keeps the project's own options", kept)
 		}
-	}
-	if _, touched := edits["apps/api/tsconfig.json"]; touched {
-		t.Error("tsconfig.json keeps the project's own options")
 	}
 }

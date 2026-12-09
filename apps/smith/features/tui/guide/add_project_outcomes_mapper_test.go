@@ -98,7 +98,7 @@ func TestAWebsiteHasOnlyNodeSoNoLanguageIsAskedAndTheFrameworkStartsTicked(t *te
 	}
 	m = press(m, "enter")                            // the choices
 	m = press(m, "enter", "enter", "enter", "enter") // the environments take their defaults
-	if got := strings.Join(m.Argv, " "); got != "add app site --lang node --with vue --environments lcl,dev,uat,prd --default-environment prd --environment-output workspace --env-files commit" {
+	if got := strings.Join(m.Argv, " "); got != "add app site --lang node --with vue --environments lcl,dev,uat,prd --default-environment prd --environment-output project --env-files commit" {
 		t.Fatalf("argv %q", got)
 	}
 }
@@ -162,7 +162,7 @@ func TestStartWithTheDefaultsGoesStraightToThePlanWithEveryDefaultAsAFlag(t *tes
 		t.Fatalf("the setup question starts on the defaults:\n%s", m.View())
 	}
 	m = press(m, "enter")
-	want := "add app site --lang node --with react --environments lcl,dev,uat,prd --default-environment prd --environment-output workspace --env-files commit"
+	want := "add app site --lang node --with react --environments lcl,dev,uat,prd --default-environment prd --environment-output project --env-files commit"
 	if !m.Done() || strings.Join(m.Argv, " ") != want {
 		t.Fatalf("done %v, argv %q", m.Done(), strings.Join(m.Argv, " "))
 	}
@@ -251,7 +251,7 @@ func TestEnterOnTheEnvironmentsUsesTheDefaultsAndTheCommandSaysThem(t *testing.T
 		t.Fatalf("the question lacks its options:\n%s", view)
 	}
 	m = press(m, "enter")
-	want := "--environments lcl,dev,uat,prd --default-environment prd --environment-output workspace --env-files commit"
+	want := "--environments lcl,dev,uat,prd --default-environment prd --environment-output project --env-files commit"
 	if got := strings.Join(m.Argv, " "); !strings.HasSuffix(got, want) {
 		t.Fatalf("argv %q", got)
 	}

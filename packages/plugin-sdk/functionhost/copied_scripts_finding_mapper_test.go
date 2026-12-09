@@ -98,13 +98,13 @@ func TestFingerprintIgnoresFilledInStringsAndIndentation(t *testing.T) {
 	}
 }
 
-func TestTheStartTaskRunsTheToolOfTheHostFromTheBuild(t *testing.T) {
+func TestTheStartTaskRunsTheToolOfTheHostFromTheProject(t *testing.T) {
 	for _, c := range []struct{ host, trigger, want string }{
-		{Azure, "http", "npm run build && func start --script-root ../../dist/apps/api"},
+		{Azure, "http", "npm run build && func start"},
 		{AWS, "http", "npm run build && sam local start-api"},
 		{AWS, "queue", "npm run build && sam local invoke GreetingFunction --event events/greeting.json"},
-		{GCP, "http", "npm run build && cd ../../dist/apps/api && npx functions-framework --target=hello"},
-		{GCP, "queue", "npm run build && cd ../../dist/apps/api && npx functions-framework --target=processMessage --signature-type=cloudevent"},
+		{GCP, "http", "npm run build && npx functions-framework --target=hello"},
+		{GCP, "queue", "npm run build && npx functions-framework --target=processMessage --signature-type=cloudevent"},
 		{Electron, "", "npm run build && cd ../../dist/electron/apps/api/app && npx electron ."},
 	} {
 		if got := StartTask(c.host, "apps/api", c.trigger); got != c.want {

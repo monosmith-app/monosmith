@@ -108,11 +108,11 @@ func TestSplitNodeCutsTheProjectFromTheWorkspace(t *testing.T) {
 	if got := keys(pkg["dependencies"]); !reflect.DeepEqual(got, []string{"zod"}) {
 		t.Errorf("dependencies = %v: the ones the code runs on stay", got)
 	}
-	if pkg["main"] != "../../dist/apps/orders/index.js" {
-		t.Errorf("main = %v: the build moves into the workspace dist", pkg["main"])
+	if pkg["main"] != "dist/index.js" {
+		t.Errorf("main = %v: the build stays in the app's own dist (ADR 0116)", pkg["main"])
 	}
 	scripts := pkg["scripts"].(map[string]any)
-	if !strings.Contains(scripts["build"].(string), "--outDir ../../dist/apps/orders") || scripts["start"] != "node ../../dist/apps/orders/index.js" {
+	if strings.Contains(scripts["build"].(string), "--outDir") || scripts["start"] != "node dist/index.js" {
 		t.Errorf("scripts = %v", scripts)
 	}
 

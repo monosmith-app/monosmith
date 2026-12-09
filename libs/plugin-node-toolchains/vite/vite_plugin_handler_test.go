@@ -90,8 +90,8 @@ func TestGenerate(t *testing.T) {
 			if root.DevDependencies[want.devDep] == "" || root.DevDependencies["vite"] == "" {
 				t.Errorf("the root has the tooling: %+v", root.DevDependencies)
 			}
-			if config := string(read("apps/web/vite.config.ts")); !strings.Contains(config, "outDir:      '../../dist/apps/web',") {
-				t.Errorf("the build goes to dist/:\n%s", config)
+			if config := string(read("apps/web/vite.config.ts")); !strings.Contains(config, "outDir:      'dist',") {
+				t.Errorf("the build goes to dist/ inside the app:\n%s", config)
 			}
 			var tsconfig map[string]any
 			if err := json.Unmarshal(read("apps/web/tsconfig.json"), &tsconfig); err != nil {
@@ -205,7 +205,7 @@ func TestGenerateWithEnvironments(t *testing.T) {
 	if err := json.Unmarshal([]byte(read("package.json")), &manifest); err != nil {
 		t.Fatalf("package.json is JSON: %v\n%s", err, read("package.json"))
 	}
-	if manifest.Scripts["build"] != "vite build --mode prd --outDir ../../dist/apps/web/prd" || manifest.Scripts["build:uat"] != "vite build --mode uat --outDir ../../dist/apps/web/uat" || manifest.Scripts["start"] != "vite --mode lcl" {
+	if manifest.Scripts["build"] != "vite build --mode prd --outDir dist/prd" || manifest.Scripts["build:uat"] != "vite build --mode uat --outDir dist/uat" || manifest.Scripts["start"] != "vite --mode lcl" {
 		t.Errorf("scripts %v", manifest.Scripts)
 	}
 	if _, ok := manifest.Scripts["build:prd"]; ok {

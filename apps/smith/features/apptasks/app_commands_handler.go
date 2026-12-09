@@ -39,7 +39,7 @@ builds) the app and its libraries are not built again.`,
 				return err
 			}
 			prebuilt := os.Getenv(PrebuiltEnv) == "1"
-			zip, err := functionhost.PackFunctionApp(functionhost.PackOptions{ProjectDir: f.Project, BuildDir: f.Build, Name: f.Name, WithDependencies: withDependencies, Prebuilt: prebuilt, CheckOnly: check})
+			zip, err := functionhost.PackFunctionApp(functionhost.PackOptions{ProjectDir: f.Project, BuildDir: f.Build, OutDir: f.Out, Name: f.Name, WithDependencies: withDependencies, Prebuilt: prebuilt, CheckOnly: check})
 			if err != nil {
 				return err
 			}

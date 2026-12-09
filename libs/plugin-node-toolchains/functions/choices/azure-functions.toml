@@ -172,7 +172,7 @@ An Azure Functions app in TypeScript on Node.js [[index .Slots "node.major" 0]],
 
 - `smith test` runs the unit tests of the function: they need no cloud tool.
 - `smith run start` builds and runs it locally.
-- `smith run build` compiles into the workspace's dist/ and `smith run package` zips the result there.
+- `smith run build` compiles into dist/ in the app, and `smith run package` zips it into the workspace's dist/.
 - `smith pipeline deploy-azure-function` adds a pipeline that deploys the app to an Azure Function App.
 - Copy local.settings.sample.json to local.settings.json (git ignores it) for the settings of your machine.
 - Running it locally needs Azure Functions Core Tools (`func`); `smith doctor` checks it.

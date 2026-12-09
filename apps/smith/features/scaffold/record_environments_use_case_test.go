@@ -50,7 +50,7 @@ func TestEnvironmentLinesListEveryFileAndTask(t *testing.T) {
 	for _, l := range lines {
 		text.WriteString(l.Path + " " + l.Note + "\n")
 	}
-	for _, want := range []string{"apps/web/.env.dev", "apps/web/.env.prd", "apps/web/vite.build.ts", "build:dev -> dist/apps/web/dev", "build -> dist/apps/web/prd"} {
+	for _, want := range []string{"apps/web/.env.dev", "apps/web/.env.prd", "apps/web/vite.build.ts", "build:dev -> dist/dev", "build -> dist/prd"} {
 		if !strings.Contains(text.String(), want) {
 			t.Errorf("the plan misses %q:\n%s", want, text.String())
 		}
@@ -60,16 +60,16 @@ func TestEnvironmentLinesListEveryFileAndTask(t *testing.T) {
 func TestTheEnvironmentQuestionsMarkTheirDefaultAndTakeEnter(t *testing.T) {
 	var out bytes.Buffer
 	got := askEnvironmentChoices(webenv.Settings{Names: webenv.DefaultNames}, bufio.NewReader(strings.NewReader("\n\n\n")), &out)
-	if got.Default != "prd" || got.Output != webenv.OutputWorkspace || got.EnvFiles != webenv.FilesCommit {
+	if got.Default != "prd" || got.Output != webenv.OutputProject || got.EnvFiles != webenv.FilesCommit {
 		t.Errorf("Enter takes the defaults: %+v", got)
 	}
-	for _, want := range []string{"(default)", "dist/apps/<app>/<name>", "hold no secret"} {
+	for _, want := range []string{"(default)", "dist/<name> inside the app", "dist/apps/<app>/<name>", "hold no secret"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("the questions miss %q:\n%s", want, out.String())
 		}
 	}
 	got = askEnvironmentChoices(webenv.Settings{Names: webenv.DefaultNames}, bufio.NewReader(strings.NewReader("uat\n2\n2\n")), &out)
-	if got.Default != "uat" || got.Output != webenv.OutputProject || got.EnvFiles != webenv.FilesExample {
+	if got.Default != "uat" || got.Output != webenv.OutputWorkspace || got.EnvFiles != webenv.FilesExample {
 		t.Errorf("answers by name and number: %+v", got)
 	}
 	given := askEnvironmentChoices(webenv.Settings{Names: webenv.DefaultNames, Default: "dev", Output: "project", EnvFiles: "example"}, bufio.NewReader(strings.NewReader("")), &out)
