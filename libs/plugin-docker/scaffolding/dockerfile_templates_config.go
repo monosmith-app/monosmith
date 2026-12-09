@@ -40,10 +40,11 @@ USER node
 CMD ["node", "."]
 `
 
-// webDockerfile serves the static build smith writes to dist/<app dir>.
+// webDockerfile serves the static build of a web app: the folder its build
+// writes, dist inside the app by default (ADR 0116).
 const webDockerfile = `# The app's image (smith run image, after its build). The context is the
 # workspace.
 FROM nginx:1.29-alpine
-COPY dist/[[.Dir]]/ /usr/share/nginx/html/
+COPY [[.Site]]/ /usr/share/nginx/html/
 EXPOSE 80
 `

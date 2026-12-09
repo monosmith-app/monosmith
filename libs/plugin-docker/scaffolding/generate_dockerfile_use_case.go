@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 
@@ -20,8 +21,32 @@ var webMarkers = []string{"index.html", "angular.json", "astro.config.mjs"}
 
 var goDirective = regexp.MustCompile(`(?m)^go\s+(\d+\.\d+)`)
 
+// outDirFlag is the --outDir (Vite, tsc) or --output-path (Angular) flag of
+// a build script.
+var outDirFlag = regexp.MustCompile(`--(?:outDir|output-path)[= ]+"?([^"\s&;|]+)"?`)
+
+// templateData fills the Dockerfile templates: Dir is the app folder, Site
+// the workspace-relative folder a web app's build writes.
 type templateData struct {
-	Dir, GoVersion, NodeVersion string
+	Dir, Site, GoVersion, NodeVersion string
+}
+
+// webBuildDir is the workspace-relative folder a web app's build writes: the
+// --outDir of its build script (the folder of the default environment, ADR
+// 0081), else dist inside the app, where every Node app builds (ADR 0116).
+func webBuildDir(dir, root string) string {
+	out := "dist"
+	if raw, err := os.ReadFile(filepath.Join(dir, "package.json")); err == nil {
+		var manifest struct {
+			Scripts map[string]string `json:"scripts"`
+		}
+		if json.Unmarshal(raw, &manifest) == nil {
+			if m := outDirFlag.FindStringSubmatch(manifest.Scripts["build"]); m != nil {
+				out = m[1]
+			}
+		}
+	}
+	return path.Clean(path.Join(root, out))
 }
 
 // nodeAppBuilds reports whether a directory is a Node app with a build
@@ -66,6 +91,7 @@ func Generate(workspaceRoot string, params protocol.GenerateParams) (protocol.Ge
 	for _, marker := range webMarkers {
 		if _, err := os.Stat(filepath.Join(dir, marker)); err == nil && dockerfile == "" {
 			dockerfile = webDockerfile
+			data.Site = webBuildDir(dir, params.Directory)
 		}
 	}
 	if dockerfile == "" && nodeAppBuilds(dir) {
