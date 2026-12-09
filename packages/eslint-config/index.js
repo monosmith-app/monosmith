@@ -2,6 +2,7 @@ import astro from './configs/astro.config.js'
 import base from './configs/base.config.js'
 import css from './configs/css.config.js'
 import dependencyChecks from './configs/dependency-checks.config.js'
+import gitignore from './configs/gitignore.config.js'
 import houseStyle from './configs/house-style.config.js'
 import html from './configs/html.config.js'
 import importGraph from './configs/import-graph.config.js'
@@ -29,6 +30,7 @@ export { default as dependencyChecks } from './configs/dependency-checks.config.
 // and starts reporting `@nx/rollup` as missing from every publishable
 // package's dependencies. See the remarks on the function.
 export { dependencyChecksOptions } from './configs/dependency-checks.config.js'
+export { default as gitignore } from './configs/gitignore.config.js'
 export { default as houseStyle } from './configs/house-style.config.js'
 export { default as html } from './configs/html.config.js'
 export { default as importGraph } from './configs/import-graph.config.js'
@@ -102,7 +104,8 @@ export const ignores = [
  * @param options - Composition options. Pass `workspaceRoot` (normally
  * `import.meta.dirname` from the root config) to enable the
  * `@nx/dependency-checks` block, which scans for `private: true` manifests.
- * Omit it in a workspace with no publishable npm packages. Pass
+ * Omit it in a workspace with no publishable npm packages. With `workspaceRoot`,
+ * the files the workspace's `.gitignore` names are not linted either. Pass
  * `verticalSlices: true` - the globs of the projects that follow it, or
  * `{ files, roles }` to extend the role vocabulary - to
  * change which projects the vertical-slice rules apply to (see `configs/vertical-slices.config.js`).
@@ -119,6 +122,7 @@ export default function monosmith (options = {}) {
 
   return [
     { name: 'monosmith/ignores', ignores },
+    ...(workspaceRoot ? gitignore(workspaceRoot) : []),
     ...base,
     ...typescript,
     ...typeAware,

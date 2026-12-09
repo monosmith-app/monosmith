@@ -698,6 +698,32 @@ describe('@monosmith/eslint-config', () => {
     }
   })
 
+  it('leaves the files the workspace .gitignore names alone when a workspaceRoot is given', () => {
+    // A flat config does not read .gitignore. A test's leftover output (an empty
+    // recipe .json, git-ignored) failed `smith lint` in a workspace whose
+    // committed files were clean.
+    const scoped = mkdtempSync(join(tmpdir(), 'monosmith-eslint-gitignore-'))
+    try {
+      writeConfig(scoped, `{ workspaceRoot: ${JSON.stringify(scoped)} }`)
+      writeFileSync(join(scoped, '.gitignore'), 'scratch/\n')
+      mkdirSync(join(scoped, 'scratch'), { recursive: true })
+      mkdirSync(join(scoped, 'kept'), { recursive: true })
+      writeFileSync(join(scoped, 'scratch/left-over.json'), 'a')
+      writeFileSync(join(scoped, 'kept/broken.json'), 'a')
+      const run = spawnSync(eslintBin, ['--format', 'json', '.'], {
+        cwd:      scoped,
+        encoding: 'utf8',
+        shell:    process.platform === 'win32',
+      })
+      const linted = (JSON.parse(run.stdout) as Array<{ filePath: string }>).map(r => r.filePath.replaceAll('\\', '/'))
+
+      expect(linted.some(f => f.endsWith('kept/broken.json'))).toBe(true)
+      expect(linted.some(f => f.endsWith('scratch/left-over.json'))).toBe(false)
+    } finally {
+      rmSync(scoped, { recursive: true, force: true })
+    }
+  })
+
   it('gives in-page callbacks browser globals only when asked', () => {
     // `page.evaluate(() => document.body.scrollHeight)` fails
     // `unicorn/isolated-functions` with "Variable document not defined in scope
