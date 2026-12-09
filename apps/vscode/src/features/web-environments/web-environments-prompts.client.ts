@@ -61,8 +61,8 @@ async function askDetails (current: WebEnvironments): Promise<WebEnvironments | 
 
   const output = await vscode.window.showQuickPick(
     [
-      { label: say('guide.web_environments_steps.in_the_workspace'), description: 'default', detail: say('vscode.web-environments.dist-apps-app-name-at-the'), value: 'workspace' as const },
-      { label: say('guide.web_environments_steps.in_the_project'), detail: say('vscode.web-environments.dist-name-inside-the-app-s'), value: 'project' as const },
+      { label: say('guide.web_environments_steps.in_the_project'), description: 'default', detail: say('vscode.web-environments.dist-name-inside-the-app-s'), value: 'project' as const },
+      { label: say('guide.web_environments_steps.in_the_workspace'), detail: say('vscode.web-environments.dist-apps-app-name-at-the'), value: 'workspace' as const },
     ],
     { title: say('vscode.web-environments.where-do-the-builds-go', { title: TITLE }) },
   )

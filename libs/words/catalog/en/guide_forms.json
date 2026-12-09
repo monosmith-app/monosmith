@@ -106,7 +106,7 @@
   "guide.remove_package.which": "{name} is declared in more than one project. Remove it from which? (Space ticks, Enter confirms)",
   "guide.remove_package.hint": "smith uninstall -p <project> {name}",
   "guide.swap_form.which_answer": "Swap {axis} to which answer?",
-  "guide.web_environments.use_these_hint": "smith run build builds prd, the builds go to dist/apps/<name>/<env>, and the .env files are written for you and kept in git (smith commits nothing)",
+  "guide.web_environments.use_these_hint": "smith run build builds prd, the builds go to dist/<env> in the app, and the .env files are written for you and kept in git (smith commits nothing)",
   "guide.web_environments.change_names": "Change the names…",
   "guide.web_environments.change_details": "Change the build default, the output or the .env files…",
   "guide.web_environments.use_these": "Use these: {defaults}",

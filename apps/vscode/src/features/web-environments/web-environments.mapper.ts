@@ -62,14 +62,14 @@ export function defaultFirst (names: readonly string[], fallback: string): strin
 
 /**
  * The environments a web app starts from: the workspace's own list when it has one, else the four.
- * Every choice is the default of smith: prd (else the last name) is built, the builds go to the
- * workspace, and the .env files are kept by git.
+ * Every choice is the default of smith: prd (else the last name) is built, the builds go to
+ * dist/<env> inside the app (ADR 0116), and the .env files are kept by git.
  * @param workspaceNames - `[workspace] environments`, or empty
  */
 export function startingEnvironments (workspaceNames: readonly string[]): WebEnvironments {
   const names = workspaceNames.length > 0 ? [...workspaceNames] : [...DEFAULT_ENVIRONMENTS]
 
-  return { names, default: defaultEnvironment(names), output: 'workspace', envFiles: 'commit' }
+  return { names, default: defaultEnvironment(names), output: 'project', envFiles: 'commit' }
 }
 
 /**
