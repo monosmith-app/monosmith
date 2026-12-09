@@ -30,7 +30,6 @@ export { default as dependencyChecks } from './configs/dependency-checks.config.
 // and starts reporting `@nx/rollup` as missing from every publishable
 // package's dependencies. See the remarks on the function.
 export { dependencyChecksOptions } from './configs/dependency-checks.config.js'
-export { default as gitignore } from './configs/gitignore.config.js'
 export { default as houseStyle } from './configs/house-style.config.js'
 export { default as html } from './configs/html.config.js'
 export { default as importGraph } from './configs/import-graph.config.js'
