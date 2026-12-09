@@ -23,7 +23,7 @@ type ViteSettings struct {
 }
 
 // ViteConfig is the vite.config.ts of a create-react-app project moved onto
-// Vite: the React plugin, the build into smith's folder, and what the
+// Vite: the React plugin, the build into the app's dist, and what the
 // settings ask for.
 //
 // Parameters: s are the settings.
@@ -34,7 +34,7 @@ func ViteConfig(s ViteSettings) string {
 		b.WriteString("/// <reference types=\"vitest/config\" />\n")
 	}
 	b.WriteString("import react from '@vitejs/plugin-react'\nimport { defineConfig } from 'vite'\n\n")
-	b.WriteString("// Moved from create-react-app by smith. The build goes to the workspace's dist/.\n")
+	b.WriteString("// Moved from create-react-app by smith. The build goes to dist in the app.\n")
 	b.WriteString("export default defineConfig({\n")
 	if s.Base != "" && s.Base != "/" {
 		fmt.Fprintf(&b, "  base:    '%s',\n", s.Base)

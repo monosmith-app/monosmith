@@ -26,8 +26,8 @@ import (
 const jsdomRange = "^26.1.0"
 
 // PlaceSmithBuild puts smith's build in place for the project: a tsc build
-// into lib/ (or another folder) builds into dist (a lib or package inside its
-// own folder, an app into the workspace's dist/, ADR 0102), with main, types
+// into lib/ (or another folder) builds into dist inside the project (ADR 0102,
+// ADR 0116), with main, types
 // and files following; a create-react-app project builds with Vite (and its
 // tests run with Vitest). A build smith does not rewrite (rollup, webpack, a
 // script of its own) stays, and the outcome says so. It removes no package
@@ -192,10 +192,8 @@ func placeVite(root string, a Assessment, out io.Writer) (Outcome, error) {
 		return Outcome{Left: []string{a.Name + " runs react-scripts but has no src/index.tsx (or .ts, .jsx, .js), so smith cannot move it onto Vite"}}, nil
 	}
 	src := scanSources(filepath.Join(abs, "src"))
+	// The app builds in its own folder, as every Node app does (ADR 0116).
 	s := ViteSettings{OutDir: "dist", JSXInJS: src.jsxInJS, ProcessEnv: src.processEnv, Tests: len(src.tests) > 0}
-	if a.Dir != "." {
-		s.OutDir = protocol.BuildDirFromProject(a.Dir)
-	}
 	for _, name := range []string{"setupTests.ts", "setupTests.js"} {
 		if _, err := os.Stat(filepath.Join(abs, "src", name)); err == nil && s.Tests {
 			s.SetupFile = "src/" + name

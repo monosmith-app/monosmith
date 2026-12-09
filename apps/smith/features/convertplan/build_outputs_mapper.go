@@ -8,7 +8,6 @@ import (
 	"github.com/monosmith-app/monosmith/apps/smith/features/buildoutputs"
 	"github.com/monosmith-app/monosmith/apps/smith/features/nxworkspace"
 	"github.com/monosmith-app/monosmith/apps/smith/features/workspace"
-	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
 )
 
 // viteConfigs are the file names of a Vite config.
@@ -17,10 +16,11 @@ var viteConfigs = []string{"vite.config.ts", "vite.config.mts", "vite.config.js"
 // planBuildOutputs makes each Node project's build outputs match where its
 // build script writes, with the detector smith doctor uses (buildoutputs).
 //
-// A build task whose outputs come from a plugin's default (the workspace's
-// dist/<project dir>) takes what the script writes: the default is smith's,
-// not the user's. A build task whose outputs the old tool declared (Nx
-// outputs, Turborepo outputs) keeps them when the script writes inside them.
+// A build task whose outputs come from a plugin's default (dist inside the
+// project, ADR 0102 and ADR 0116, or a tsconfig outDir) takes what the script
+// writes: the default is smith's, not the user's. A build task whose outputs
+// the old tool declared (Nx outputs, Turborepo outputs) keeps them when the
+// script writes inside them.
 // When the script writes elsewhere, or a declared folder is never written,
 // the plan takes the detected outputs and records an OutputChoice: convert
 // asks before it applies, and --yes takes the detected ones.
@@ -68,7 +68,9 @@ func planDefaultOutputs(plan *Plan, pp *ProjectPlan, task workspace.TaskOverride
 	if len(task.Command) > 0 {
 		return
 	}
-	gap, found := buildoutputs.GapOf(pp.Name, pp.Root, script, []string{protocol.BuildDirFromProject(pp.Root)}, false)
+	// The default follows a tsconfig outDir, which an old tool may point
+	// anywhere, so the task declares every folder the script writes.
+	gap, found := buildoutputs.GapOf(pp.Name, pp.Root, script, nil, false)
 	if !found {
 		return
 	}
