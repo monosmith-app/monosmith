@@ -50,6 +50,9 @@ type templateData struct {
 	// project Jest tests, so its tests may use Jest's globals (describe,
 	// expect) as converted suites do, or import them from @jest/globals.
 	TSTypes string
+	// JestTypes is `, "jest"` for a project Jest tests, or empty: a template
+	// that writes its own "types" array puts it after the last item.
+	JestTypes string
 	// TSPaths is the tsconfig "paths" member for the module.aliases fact,
 	// with its leading comma, or empty for no aliases. Put it after the last
 	// compilerOptions member.
@@ -136,7 +139,7 @@ func newTemplateData(workspaceRoot string, params protocol.GenerateParams, set T
 	data.BuildConfig, data.TsconfigSpec = TsconfigSet(params.Shape)
 	data.TSTypes = `["node"]`
 	if strings.Contains(params.Stack, "jest") || strings.Contains(params.Shape[discovery.ShapeTestRunner], "jest") {
-		data.TSTypes = `["node", "jest"]`
+		data.TSTypes, data.JestTypes = `["node", "jest"]`, `, "jest"`
 	}
 	aliases := modulealiases.FromFacts(params.Facts)
 	data.TSPaths, data.ViteAlias = aliases.TSConfigPaths(), aliases.ViteResolveAlias()

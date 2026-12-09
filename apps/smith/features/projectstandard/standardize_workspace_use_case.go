@@ -2,6 +2,7 @@ package projectstandard
 
 import (
 	"fmt"
+	"path"
 	"slices"
 
 	"github.com/monosmith-app/monosmith/apps/smith/features/session"
@@ -59,10 +60,24 @@ func Differences(s *session.Session, only map[string]bool) (Answer, error) {
 		joined.Files = append(joined.Files, res.Files...)
 		joined.Scripts = append(joined.Scripts, res.Scripts...)
 		joined.Configs = append(joined.Configs, res.Configs...)
+		joined.DevDependencies = append(joined.DevDependencies, res.DevDependencies...)
 	}
-	a, err := Collect(s.Root, projects, joined, RecordedOf(s.Config))
+	a, err := Collect(s.Root, projects, joined, RecordedOf(s.Config), ownedOf(s))
 	if err != nil {
 		return a, err
 	}
 	return a, failed
+}
+
+// ownedOf are the workspace-relative config files, and the keys of JSON files
+// ("apps/web/package.json#jest"), the projects own, from each project's owns
+// in smith.toml.
+func ownedOf(s *session.Session) map[string]bool {
+	out := map[string]bool{}
+	for _, p := range s.Graph.Projects {
+		for _, f := range s.Config.Projects[p.Name].Owns {
+			out[path.Join(p.Root, f)] = true
+		}
+	}
+	return out
 }

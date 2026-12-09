@@ -100,6 +100,12 @@ func StandardFrom(workspaceRoot string, p protocol.Project, set TemplateSet) pro
 		}
 		if base == "package.json" {
 			if scripts := scriptsOf(body); len(scripts) > 0 {
+				if HasImportPaths(workspaceRoot, p.Root) {
+					var deps map[string]string
+					if scripts, deps = WithAliasRewrite(scripts); deps != nil {
+						res.DevDependencies = append(res.DevDependencies, protocol.StandardDependencies{Project: p.Name, Path: "package.json", Packages: deps})
+					}
+				}
 				res.Scripts = append(res.Scripts, protocol.StandardScripts{Project: p.Name, Path: rel, Scripts: scripts})
 			}
 			continue
@@ -114,6 +120,9 @@ func StandardFrom(workspaceRoot string, p protocol.Project, set TemplateSet) pro
 		res.Files = append(res.Files, f)
 	}
 	slices.SortFunc(res.Files, func(a, b protocol.StandardFileContent) int { return strings.Compare(a.Path, b.Path) })
+	if len(set.DevDependencies) > 0 {
+		res.DevDependencies = append(res.DevDependencies, protocol.StandardDependencies{Project: p.Name, Path: "package.json", Packages: set.DevDependencies})
+	}
 	return res
 }
 
@@ -149,6 +158,7 @@ func Standard(workspaceRoot string, params protocol.StandardParams, setFor func(
 		one := StandardFrom(workspaceRoot, p, set)
 		res.Files = append(res.Files, one.Files...)
 		res.Scripts = append(res.Scripts, one.Scripts...)
+		res.DevDependencies = append(res.DevDependencies, one.DevDependencies...)
 	}
 	return res
 }

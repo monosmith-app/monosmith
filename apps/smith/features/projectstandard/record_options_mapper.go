@@ -34,14 +34,15 @@ func RecordedOf(cfg workspace.Config) Recorded {
 }
 
 // RecordEdit is the smith.toml that records the options of the differences,
-// each under [projects.<name>.config."<file>"], with the rest of the file as
-// it is.
+// each under [projects.<name>.config."<file>"], and no longer records the
+// stale options, with the rest of the file as it is.
 //
-// Parameters: root is the workspace; diffs are the differences.
-// Returns: the edit, and false when no difference records an option.
+// Parameters: root is the workspace; diffs are the differences; stale are the
+// recorded options the standard no longer keeps.
+// Returns: the edit, and false when nothing is recorded or removed.
 // Errors: smith.toml cannot be read, or a value cannot be written as TOML.
-func RecordEdit(root string, diffs []Difference) (protocol.FileEdit, bool, error) {
-	records := false
+func RecordEdit(root string, diffs []Difference, stale []Unrecorded) (protocol.FileEdit, bool, error) {
+	records := len(stale) > 0
 	for _, d := range diffs {
 		records = records || len(d.Record) > 0
 	}
@@ -66,7 +67,36 @@ func RecordEdit(root string, diffs []Difference) (protocol.FileEdit, bool, error
 			text = tomltext.SetRaw(text, table, tomlKey(o.Path[len(o.Path)-1]), value)
 		}
 	}
-	return protocol.FileEdit{Path: workspace.FileName, Content: text}, true, nil
+	for _, u := range stale {
+		table := "projects." + tomlKey(u.Project) + ".config." + tomlKey(u.ConfigFile)
+		for _, k := range u.Path[:len(u.Path)-1] {
+			table += "." + tomlKey(k)
+		}
+		text, _ = tomltext.Remove(text, table, tomlKey(u.Path[len(u.Path)-1]))
+	}
+	return protocol.FileEdit{Path: workspace.FileName, Content: dropEmptyConfigTables(text)}, true, nil
+}
+
+// dropEmptyConfigTables removes the header of each [projects.<name>.config...]
+// table that has no key left, with the blank lines under it.
+func dropEmptyConfigTables(text string) string {
+	lines := strings.SplitAfter(text, "\n")
+	var out []string
+	for i := 0; i < len(lines); i++ {
+		line := strings.TrimSpace(lines[i])
+		if strings.HasPrefix(line, "[projects.") && strings.Contains(line, ".config") {
+			j := i + 1
+			for j < len(lines) && strings.TrimSpace(lines[j]) == "" {
+				j++
+			}
+			if j == len(lines) || strings.HasPrefix(strings.TrimSpace(lines[j]), "[") {
+				i = j - 1
+				continue
+			}
+		}
+		out = append(out, lines[i])
+	}
+	return strings.Join(out, "")
 }
 
 var bareKey = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)

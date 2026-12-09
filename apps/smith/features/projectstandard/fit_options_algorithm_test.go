@@ -58,7 +58,7 @@ func TestTheStandardReplacesTheFileAndKeepsOnlyTheImportPaths(t *testing.T) {
 	write(t, root, "apps/loader/tsconfig.json", loaderTsconfig)
 	res := protocol.StandardResult{Files: []protocol.StandardFileContent{tsconfigStandard()}}
 
-	a, err := Collect(root, loader, res, nil)
+	a, err := Collect(root, loader, res, nil, nil)
 	if err != nil || len(a.Differences) != 1 {
 		t.Fatalf("one difference, got %+v %v", a.Differences, err)
 	}
@@ -79,7 +79,7 @@ func TestTheStandardReplacesTheFileAndKeepsOnlyTheImportPaths(t *testing.T) {
 		}
 	}
 
-	if _, err := Apply(root, a.Differences, io.Discard); err != nil {
+	if _, err := Apply(root, a.Differences, a.Unrecorded, io.Discard); err != nil {
 		t.Fatal(err)
 	}
 	toml := read(t, root, "smith.toml")
@@ -93,7 +93,7 @@ func TestTheStandardReplacesTheFileAndKeepsOnlyTheImportPaths(t *testing.T) {
 	recorded := Recorded{"loader": {"tsconfig.json": {"compilerOptions": map[string]any{
 		"paths": map[string]any{"@admin-access": []any{"./src/features/admin-access/index.ts"}},
 	}}}}
-	again, err := Collect(root, loader, res, recorded)
+	again, err := Collect(root, loader, res, recorded, nil)
 	if err != nil || len(again.Differences) != 0 {
 		t.Fatalf("the standardized file is the standard: %+v %v", again.Differences, err)
 	}
@@ -103,7 +103,7 @@ func TestAFileWithOnlyTheStandardsValuesIsTheSameWhateverItsLayout(t *testing.T)
 	root := t.TempDir()
 	write(t, root, "apps/loader/tsconfig.json", `{"include": ["src"], "compilerOptions": {"types": ["node"], "rootDir": "src"}, "extends": "../../tsconfig.base.json"}`)
 	res := protocol.StandardResult{Files: []protocol.StandardFileContent{tsconfigStandard()}}
-	a, err := Collect(root, loader, res, nil)
+	a, err := Collect(root, loader, res, nil, nil)
 	if err != nil || len(a.Differences) != 0 {
 		t.Fatalf("compared by value, not by text: %+v %v", a.Differences, err)
 	}
@@ -113,7 +113,7 @@ func TestABuildKeyTheStandardDoesNotSetIsDropped(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "apps/loader/tsconfig.json", `{"extends": "../../tsconfig.base.json", "compilerOptions": {"rootDir": ".", "outDir": "out", "types": ["node"]}, "include": ["src"]}`)
 	res := protocol.StandardResult{Files: []protocol.StandardFileContent{tsconfigStandard()}}
-	a, err := Collect(root, loader, res, nil)
+	a, err := Collect(root, loader, res, nil, nil)
 	if err != nil || len(a.Differences) != 1 {
 		t.Fatalf("%+v %v", a.Differences, err)
 	}
@@ -130,7 +130,7 @@ func TestStandardScriptsAreSetAndTheProjectsOwnScriptsStay(t *testing.T) {
 		Files:   []protocol.StandardFileContent{tsconfigStandard()},
 		Scripts: []protocol.StandardScripts{{Project: "loader", Path: "apps/loader/package.json", Scripts: map[string]string{"build": "tsc -p tsconfig.build.json", "typecheck": "tsc --noEmit"}}},
 	}
-	a, err := Collect(root, loader, res, nil)
+	a, err := Collect(root, loader, res, nil, nil)
 	if err != nil || len(a.Differences) != 1 {
 		t.Fatalf("the manifest differs: %+v %v", a.Differences, err)
 	}
@@ -160,7 +160,7 @@ func TestAConfigFileTheStandardDoesNotHaveIsRemovedAndKept(t *testing.T) {
 		Files:   []protocol.StandardFileContent{tsconfigStandard()},
 		Configs: []protocol.StandardConfigs{{Project: "loader", Patterns: []string{"tsconfig*.json"}}},
 	}
-	a, err := Collect(root, loader, res, nil)
+	a, err := Collect(root, loader, res, nil, nil)
 	if err != nil || len(a.Differences) != 1 {
 		t.Fatalf("one removal: %+v %v", a.Differences, err)
 	}
@@ -171,7 +171,7 @@ func TestAConfigFileTheStandardDoesNotHaveIsRemovedAndKept(t *testing.T) {
 	if len(a.Warnings) != 1 || !strings.Contains(a.Warnings[0], `"release"`) {
 		t.Errorf("a kept script that names the removed file is a warning: %v", a.Warnings)
 	}
-	if _, err := Apply(root, a.Differences, io.Discard); err != nil {
+	if _, err := Apply(root, a.Differences, a.Unrecorded, io.Discard); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(root, "apps/loader/tsconfig.release.json")); !os.IsNotExist(err) {
@@ -189,8 +189,47 @@ func TestAProjectWithNoStandardIsLeftAlone(t *testing.T) {
 		Scripts: []protocol.StandardScripts{{Project: "loader", Path: "apps/loader/package.json", Scripts: map[string]string{"lint": "eslint ."}}},
 		Configs: []protocol.StandardConfigs{{Project: "loader", Patterns: []string{"tsconfig*.json"}}},
 	}
-	a, err := Collect(root, loader, res, nil)
+	a, err := Collect(root, loader, res, nil, nil)
 	if err != nil || len(a.Differences) != 0 || !slices.Equal(a.NoStandard, []string{"loader"}) {
 		t.Fatalf("a project no plugin gives config files for keeps its own: %+v %v", a, err)
+	}
+}
+
+func TestOptionsRecordedBeforeTheStandardKeptOnlyPathsAreDropped(t *testing.T) {
+	root := t.TempDir()
+	toml := "[workspace]\nname = \"acme\"\n\n[projects.loader.config.\"tsconfig.json\"]\ninclude = [\"src\"]\n\n[projects.loader.config.\"tsconfig.json\".compilerOptions]\nlib = [\"DOM\"]\npaths = { \"@a\" = [\"./src/a/index.ts\"] }\n\n[projects.loader.config.\"tsconfig.release.json\".compilerOptions]\nstrict = true\n\n[tasks.build]\ncache = true\n"
+	write(t, root, "smith.toml", toml)
+	standard := tsconfigStandard()
+	standard.Content = "{\n  \"extends\": \"../../tsconfig.base.json\",\n  \"compilerOptions\": {\n    \"rootDir\": \"src\",\n    \"types\": [\"node\"],\n    \"paths\": {\"@a\": [\"./src/a/index.ts\"]}\n  },\n  \"include\": [\"src\"]\n}\n"
+	write(t, root, "apps/loader/tsconfig.json", standard.Content)
+	recorded := Recorded{"loader": {
+		"tsconfig.json":         {"include": []any{"src"}, "compilerOptions": map[string]any{"lib": []any{"DOM"}, "paths": map[string]any{"@a": []any{"./src/a/index.ts"}}}},
+		"tsconfig.release.json": {"compilerOptions": map[string]any{"strict": true}},
+	}}
+	a, err := Collect(root, loader, protocol.StandardResult{Files: []protocol.StandardFileContent{standard}}, recorded, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(a.Differences) != 0 {
+		t.Errorf("a stale recorded lib does not change the standard file: %+v", a.Differences)
+	}
+	var stale []string
+	for _, u := range a.Unrecorded {
+		stale = append(stale, u.ConfigFile+":"+strings.Join(u.Path, "."))
+	}
+	if !slices.Equal(stale, []string{"tsconfig.json:compilerOptions.lib", "tsconfig.json:include", "tsconfig.release.json:compilerOptions.strict"}) {
+		t.Errorf("every recorded option but the paths is stale: %v", stale)
+	}
+	if _, err := Apply(root, a.Differences, a.Unrecorded, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	got := read(t, root, "smith.toml")
+	for _, gone := range []string{"lib =", "include =", "strict =", "tsconfig.release.json", "[projects.loader.config.\"tsconfig.json\"]\n"} {
+		if strings.Contains(got, gone) {
+			t.Errorf("smith.toml no longer has %q:\n%s", gone, got)
+		}
+	}
+	if !strings.Contains(got, "paths = {") || !strings.Contains(got, "[tasks.build]\ncache = true") {
+		t.Errorf("the paths and the rest of smith.toml stay:\n%s", got)
 	}
 }

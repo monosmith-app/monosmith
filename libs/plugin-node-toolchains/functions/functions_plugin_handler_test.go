@@ -225,3 +225,16 @@ func TestStandardIsWhatGenerateWrites(t *testing.T) {
 		t.Errorf("the functions plugin scaffolds apps only: %+v", res.Files)
 	}
 }
+
+func TestAzureDevRunsTheCompilerAndTheHostWithADebugger(t *testing.T) {
+	http := azureDevTasks("apps/fn", "http")
+	if http["dev"] != "npm run build && run-p watch host" || !strings.Contains(http["watch"], "--watch") {
+		t.Errorf("an HTTP app builds once, then watches beside the host: %v", http)
+	}
+	if !strings.Contains(http["host"], "--script-root ../../dist/apps/fn") || !strings.Contains(http["host"], "--inspect=9229 --enable-source-maps") {
+		t.Errorf("the host runs the build with a debugger and source maps: %s", http["host"])
+	}
+	if azureDevTasks("apps/fn", "queue")["dev"] != "npm run build && run-p azurite watch host" {
+		t.Error("a trigger that needs storage starts Azurite too")
+	}
+}

@@ -36,6 +36,9 @@ func (c *Toolchain) Standard(params protocol.StandardParams) (protocol.StandardR
 			}
 			res.Files = append(res.Files, f)
 		}
+		if len(s.DevDependencies) > 0 {
+			res.DevDependencies = append(res.DevDependencies, protocol.StandardDependencies{Project: p.Name, Path: "package.json", Packages: s.DevDependencies})
+		}
 		if len(s.Scripts) > 0 {
 			res.Scripts = append(res.Scripts, protocol.StandardScripts{Project: p.Name, Path: manifest, Scripts: s.Scripts})
 		}

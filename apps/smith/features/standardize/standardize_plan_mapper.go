@@ -21,12 +21,12 @@ import (
 // Errors: smith.toml cannot be read, or an option cannot be written as TOML.
 func OperationPlan(root string, p Plan) (operationplan.Plan, error) {
 	plan := operationplan.Plan{Title: fmt.Sprintf("bring the configuration of %s to smith's standard", projectCount(p))}
-	record, ok, err := projectstandard.RecordEdit(root, p.Differences)
+	record, ok, err := projectstandard.RecordEdit(root, p.Differences, p.Unrecorded)
 	if err != nil {
 		return plan, err
 	}
 	if ok {
-		plan.Add("The projects' own options (import paths), recorded in smith.toml so the standard keeps them", operationplan.Line{
+		plan.Add("The projects' own options in smith.toml: the import paths the standard keeps", operationplan.Line{
 			Action: operationplan.Change, Path: record.Path, Diff: diffWith(root, record.Path, record.Content),
 		})
 	}

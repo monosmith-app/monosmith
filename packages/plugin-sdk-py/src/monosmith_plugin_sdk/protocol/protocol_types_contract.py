@@ -106,6 +106,7 @@ __all__ = [
     "Role",
     "Stack",
     "StandardConfigs",
+    "StandardDependencies",
     "StandardFileContent",
     "StandardParams",
     "StandardResult",
@@ -2061,6 +2062,22 @@ class StandardConfigs(TypedDict):
     """
 
 
+class StandardDependencies(TypedDict):
+    """
+    StandardDependencies are the development dependencies one project's tools need in a manifest.
+    """
+
+    project: str
+    """Project is the project whose tools need the packages."""
+    path: str
+    """
+    Path is the workspace-relative manifest that lists them, with forward slashes
+    ("package.json").
+    """
+    packages: dict[str, str]
+    """Packages are the package names and the version ranges to add."""
+
+
 class _StandardFileContentRequired(TypedDict):
     path: str
     """Path is workspace-relative, with forward slashes."""
@@ -2151,6 +2168,12 @@ class StandardResult(_StandardResultRequired, total=False):
     Configs name, project by project, the files that are configuration of the project's tools. A
     file in the project's folder that matches one and that no plugin gives a standard for is
     removed, its copy kept as <file>.pre-smith.
+    """
+    devDependencies: list[StandardDependencies]
+    """
+    DevDependencies are the packages the projects' tools need in a manifest's development
+    dependencies (for Node, the workspace root's package.json). The host adds each one the
+    manifest lacks and keeps every one it has, with its own version.
     """
 
 

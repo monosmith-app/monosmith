@@ -696,9 +696,15 @@ type ProjectOverride struct {
 	Stack string `toml:"stack"`
 	// Config holds the project's own options for a configuration file smith
 	// standardizes, by project-relative file ("tsconfig.json"), as the file's
-	// keys: [projects.<name>.config."tsconfig.json".compilerOptions] lib = [...].
-	// The standard file is the stack's, with these merged on top (ADR 0114).
+	// keys: [projects.<name>.config."tsconfig.json".compilerOptions] paths =
+	// {...}. smith standardize records the import paths there and merges them
+	// into the standard file; it keeps no other key (ADR 0115).
 	Config map[string]map[string]any `toml:"config"`
+	// Owns are project-relative configuration files the project owns, such as
+	// a vite.config.ts that holds the app's own plugins, or one top-level key
+	// of a JSON file after a # ("package.json#jest"): smith standardize
+	// neither replaces nor removes them (ADR 0115).
+	Owns []string `toml:"owns"`
 	// Tags are added to the tags the project's plugin reports, so a
 	// [boundaries] rule or --project tag:<tag> can name the project.
 	Tags []string `toml:"tags"`
