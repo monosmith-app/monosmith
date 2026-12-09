@@ -163,7 +163,8 @@ func copyModule(ws, dir, dest, name string, isWorkspace func(string) bool) ([]st
 	return deps, os.WriteFile(filepath.Join(dest, "package.json"), manifest, 0o644)
 }
 
-// copyTree copies a directory, leaving out node_modules.
+// copyTree copies a directory, leaving out node_modules and tsc's build info
+// (*.tsbuildinfo), which an incremental build writes and nothing runs.
 func copyTree(from, to string) error {
 	if err := os.RemoveAll(to); err != nil {
 		return err
@@ -183,7 +184,7 @@ func copyTree(from, to string) error {
 		if d.IsDir() {
 			return os.MkdirAll(target, 0o755)
 		}
-		if !d.Type().IsRegular() {
+		if !d.Type().IsRegular() || strings.HasSuffix(d.Name(), ".tsbuildinfo") {
 			return nil
 		}
 		info, err := d.Info()

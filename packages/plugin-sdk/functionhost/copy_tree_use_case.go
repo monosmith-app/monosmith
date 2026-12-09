@@ -4,13 +4,18 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // copyTree copies a file or a folder with everything in it. An entry named
 // node_modules is left out, whether a folder or a link to one (the link
-// AssembleFunctionApp makes to the project's dependencies).
+// AssembleFunctionApp makes to the project's dependencies), and so is tsc's
+// build info (*.tsbuildinfo), which an incremental build writes into the
+// build folder and which nothing runs.
 func copyTree(from, to string) error {
-	return copyTreeSkipping(from, to, func(name string, _ bool) bool { return name == "node_modules" })
+	return copyTreeSkipping(from, to, func(name string, isDir bool) bool {
+		return name == "node_modules" || (!isDir && strings.HasSuffix(name, ".tsbuildinfo"))
+	})
 }
 
 // copyTreeSkipping is copyTree with the entries that skip names left out: a
