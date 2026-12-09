@@ -20,7 +20,7 @@ func NodeRoot() map[string]string {
 const BrowserFile = `{
   "extends": "./` + Base + `",
   "compilerOptions": {
-    "lib": ["es2023", "dom", "dom.iterable"],
+    "lib": ["es2025", "dom", "dom.iterable"],
     "module": "esnext",
     "moduleResolution": "bundler",
     "declaration": false,
