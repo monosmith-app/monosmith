@@ -81,12 +81,17 @@ jobs:
           key: smith-pip-${{ runner.os }}-${{ hashFiles('requirements-dev.txt', 'packages/launcher-python/pyproject.toml', 'packages/plugin-sdk-py/pyproject.toml') }}
           restore-keys: |
             smith-pip-${{ runner.os }}-
+      - name: Cache the smith the launcher downloads
+        uses: actions/cache@v6
+        with:
+          path: ~/.smith/versions
+          key: smith-versions-${{ runner.os }}-${{ runner.arch }}-3.19.1
       - name: Install smith
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          npm install --global --registry https://registry.npmjs.org/ monosmith
+          npm install --global --registry https://registry.npmjs.org/ monosmith@^3 && SMITH_VERSION=3.19.1 smith --version
           smith --version
       # smith:slot before-setup
       # This repository is smith: every step below runs the smith built from this commit.

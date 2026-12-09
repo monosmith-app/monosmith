@@ -12,7 +12,8 @@ exclude = ["docs/examples/**", "apps/smith/features/goldenpath/testdata/**", "ap
 defaults = "2026.11"
 # Every step of this repository's pipelines runs the smith built from the commit:
 # the installed one only bootstraps, so it need not change with every release.
-smith = "latest"
+# A pin, not "latest": a release that CI has not signed yet cannot break this bootstrap.
+smith = "3.19.1"
 
 [ci]
 providers = ["github"]
