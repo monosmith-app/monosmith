@@ -10,7 +10,7 @@ dependencies = ["@p5-wrapper/react", "p5"]
 
 [files]
 # Replaces the root component of react: it draws the ball under the greeting.
-"src/app/app.component.tsx" = '''
+"src/features/app-shell/app.component.tsx" = '''
 import { BouncingBall } from '../bouncing-ball'
 import { greet } from '../greeting'
 

@@ -162,6 +162,7 @@ func templateSet(plan choicedata.Plan, module string) scaffolding.TemplateSet {
 	return scaffolding.TemplateSet{
 		Slice: files, Root: tsconfigchain.NodeRoot(), DevDependencies: plan.DevDependencies, Overrides: plan.Overrides,
 		Slots: withSlot(plan.Slots, "test.module", module), Scripts: plan.Tasks, Dependencies: plan.Dependencies,
+		AppZones: true,
 	}
 }
 

@@ -121,9 +121,9 @@ func TestGenerateWritesAnAppForEveryHostAndTrigger(t *testing.T) {
 				if !strings.Contains(read("tsconfig.build.json"), `"outDir": "../../dist/apps/api/dist"`) {
 					t.Errorf("the build goes to the workspace dist/:\n%s", read("tsconfig.build.json"))
 				}
-				read("src/greeting/greet.use-case.ts")
-				read("src/functions/greeting.handler.ts")
-				read("src/functions/greeting.handler.spec.ts")
+				read("src/features/greeting/greet.use-case.ts")
+				read("src/features/greeting-function/greeting.handler.ts")
+				read("src/features/greeting-function/greeting.handler.spec.ts")
 				if _, err := os.Stat(filepath.Join(ws, "apps", "api", "local.settings.json")); err == nil {
 					t.Error("local.settings.json holds secrets: only the sample is written")
 				}
@@ -133,19 +133,19 @@ func TestGenerateWritesAnAppForEveryHostAndTrigger(t *testing.T) {
 					if json.Unmarshal([]byte(read("host.json")), &hostJSON) != nil || json.Unmarshal([]byte(read("local.settings.sample.json")), &settings) != nil {
 						t.Error("host.json and the settings sample are JSON")
 					}
-					if manifest.Main != "dist/functions/*.js" || !strings.Contains(read(".gitignore"), "local.settings.json") {
+					if manifest.Main != "dist/functions.js" || !strings.Contains(read(".gitignore"), "local.settings.json") {
 						t.Errorf("main %q, gitignore %q", manifest.Main, read(".gitignore"))
 					}
 				case "aws-lambda":
 					template := read("template.yaml")
-					for _, want := range []string{"Transform: AWS::Serverless-2016-10-31", "Runtime: nodejs24.x", "CodeUri: ../../dist/apps/api", "Handler: dist/functions/greeting.handler.handler"} {
+					for _, want := range []string{"Transform: AWS::Serverless-2016-10-31", "Runtime: nodejs24.x", "CodeUri: ../../dist/apps/api", "Handler: dist/features/greeting-function/greeting.handler.handler"} {
 						if !strings.Contains(template, want) {
 							t.Errorf("template.yaml lacks %q:\n%s", want, template)
 						}
 					}
 					read("events/greeting.json")
 				case "gcp-functions":
-					if manifest.Main != "dist/index.js" || !strings.Contains(read("src/index.ts"), "./functions/index.ts") {
+					if manifest.Main != "dist/index.js" || !strings.Contains(read("src/index.ts"), "./features/greeting-function/index.ts") {
 						t.Errorf("the Functions Framework loads main: %q", manifest.Main)
 					}
 				}
@@ -183,7 +183,7 @@ func TestGenerateImportsTheTestApiOfTheChosenRunner(t *testing.T) {
 			if _, err := p.Generate(protocol.GenerateParams{Kind: protocol.ProjectApp, Name: "api", Directory: "apps/api", Stack: "s", Choices: choices, Workspace: protocol.WorkspaceInfo{Name: "acme", Scope: "@acme"}}); err != nil {
 				t.Fatal(err)
 			}
-			raw, err := os.ReadFile(filepath.Join(ws, "apps", "api", "src", "functions", "greeting.handler.spec.ts"))
+			raw, err := os.ReadFile(filepath.Join(ws, "apps", "api", "src", "features", "greeting-function", "greeting.handler.spec.ts"))
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -13,7 +13,7 @@ dependencies = ["@chakra-ui/react", "@emotion/react"]
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { App } from './app/index.ts'
+import { App } from './features/app-shell/index.ts'
 [[range index .Slots "entry.imports"]][[.]]
 [[end]]
 const root = document.getElementById('app')

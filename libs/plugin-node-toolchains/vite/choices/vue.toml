@@ -21,13 +21,13 @@ entry = ["main.ts"]
 [files]
 "src/main.ts" = '''
 import { createApp } from 'vue'
-import { App } from './app/index.ts'
+import { App } from './features/app-shell/index.ts'
 [[range index .Slots "entry.imports"]][[.]]
 [[end]]
 createApp(App).mount('#app')
 '''
 
-"src/app/app.component.vue" = '''
+"src/features/app-shell/app.component.vue" = '''
 <script setup lang="ts">
 import { greet } from '../greeting'
 
@@ -39,6 +39,6 @@ const message = greet('world').message
 </template>
 '''
 
-"src/app/index.ts" = '''
+"src/features/app-shell/index.ts" = '''
 export { default as App } from './app.component.vue'
 '''

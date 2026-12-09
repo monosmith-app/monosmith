@@ -16,7 +16,7 @@ entry = ["main.ts"]
 [files]
 # A handler writes the greeting into the page.
 "src/main.ts" = '''
-import { showGreeting } from './app/index.ts'
+import { showGreeting } from './features/app-shell/index.ts'
 [[range index .Slots "entry.imports"]][[.]]
 [[end]]
 const target = document.getElementById('app')
@@ -26,7 +26,7 @@ if (target === null) {
 showGreeting(target)
 '''
 
-"src/app/show-greeting.handler.ts" = '''
+"src/features/app-shell/show-greeting.handler.ts" = '''
 import { greet } from '../greeting'
 
 /**
@@ -40,6 +40,6 @@ export function showGreeting (target: HTMLElement): void {
 }
 '''
 
-"src/app/index.ts" = '''
+"src/features/app-shell/index.ts" = '''
 export { showGreeting } from './show-greeting.handler.ts'
 '''

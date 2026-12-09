@@ -62,7 +62,7 @@ var templates = withGreetingSlice(map[string]string{
 }
 `,
 	"[[.Dir]]/src/main.ts": `import * as vscode from 'vscode'
-import { greet } from './greeting/index.ts'
+import { greet } from './features/greeting/index.ts'
 
 /**
  * Registers the extension's commands.

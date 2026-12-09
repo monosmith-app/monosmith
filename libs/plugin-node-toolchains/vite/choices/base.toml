@@ -13,6 +13,8 @@ dev_dependencies = ["typescript", "vite", "@monosmith/tsconfig"]
 [tasks]
 build = "vite build"
 start = "vite"
+# dev is the name every Node project runs while it is developed; for a web app it is Vite's dev server.
+dev = "vite"
 
 [slots]
 "tsconfig.include" = ["src/**/*.ts"]

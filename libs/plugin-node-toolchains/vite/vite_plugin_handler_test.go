@@ -48,9 +48,9 @@ func TestGenerate(t *testing.T) {
 	}{
 		"react":    {[]string{"react"}, "src/main.tsx", "tsc -p tsconfig.json --noEmit", "react-dom", "@vitejs/plugin-react", "main.tsx"},
 		"react-p5": {[]string{"react", "p5"}, "src/bouncing-ball/bouncing-ball.client.ts", "tsc -p tsconfig.json --noEmit", "@p5-wrapper/react", "@types/react", "main.tsx"},
-		"vue":      {[]string{"vue"}, "src/app/app.component.vue", "vue-tsc -p tsconfig.json --noEmit", "vue", "vue-tsc", "main.ts"},
-		"svelte":   {[]string{"svelte"}, "src/app/app.component.svelte", "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings", "svelte", "svelte-check", "main.ts"},
-		"html":     {[]string{"html"}, "src/app/show-greeting.handler.ts", "tsc -p tsconfig.json --noEmit", "", "vite", "main.ts"},
+		"vue":      {[]string{"vue"}, "src/features/app-shell/app.component.vue", "vue-tsc -p tsconfig.json --noEmit", "vue", "vue-tsc", "main.ts"},
+		"svelte":   {[]string{"svelte"}, "src/features/app-shell/app.component.svelte", "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings", "svelte", "svelte-check", "main.ts"},
+		"html":     {[]string{"html"}, "src/features/app-shell/show-greeting.handler.ts", "tsc -p tsconfig.json --noEmit", "", "vite", "main.ts"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			ws := t.TempDir()
@@ -67,7 +67,7 @@ func TestGenerate(t *testing.T) {
 				return raw
 			}
 			read("apps/web/" + want.entry)
-			read("apps/web/src/greeting/greet.use-case.ts")
+			read("apps/web/src/features/greeting/greet.use-case.ts")
 			var manifest struct {
 				Name         string
 				Smith        struct{ Kind, Stack string }

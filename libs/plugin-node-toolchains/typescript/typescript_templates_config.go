@@ -11,7 +11,7 @@ import (
 // templates is the TypeScript starter the plugin scaffolds from.
 var templates = scaffolding.TemplateSet{
 	Slice: sliceTemplates, App: appTemplates, Lib: libTemplates, Package: packageTemplates,
-	Root: tsconfigchain.NodeRoot(), DevDependencies: devDependencies,
+	Root: tsconfigchain.NodeRoot(), DevDependencies: devDependencies, AppZones: true,
 }
 
 // devDependencies are the root TypeScript tooling a workspace pins. Nothing
@@ -27,12 +27,12 @@ var devDependencies = map[string]string{
 // a contract, a use case and the slice's index (its only public door). A
 // test-runner plugin (jest, vitest) adds the use case's spec.
 var GreetingSlice = map[string]string{
-	"[[.Dir]]/src/greeting/greeting.contract.ts": `/** A greeting addressed to someone. */
+	"[[.Dir]]/[[.Slices]]greeting/greeting.contract.ts": `/** A greeting addressed to someone. */
 export interface Greeting {
   message: string
 }
 `,
-	"[[.Dir]]/src/greeting/greet.use-case.ts": `import type { Greeting } from './greeting.contract.ts'
+	"[[.Dir]]/[[.Slices]]greeting/greet.use-case.ts": `import type { Greeting } from './greeting.contract.ts'
 
 /**
  * Greets someone by name.
@@ -43,7 +43,7 @@ export function greet (name: string): Greeting {
   return { message: ` + "`Hello, ${name}!`" + ` }
 }
 `,
-	"[[.Dir]]/src/greeting/index.ts": `export { greet } from './greet.use-case.ts'
+	"[[.Dir]]/[[.Slices]]greeting/index.ts": `export { greet } from './greet.use-case.ts'
 export type { Greeting } from './greeting.contract.ts'
 `,
 }
@@ -66,6 +66,7 @@ var sliceTemplates = withGreetingSlice(map[string]string{
 [[else]]` + projectTsconfig + `[[end]]`,
 	"[[.Dir]]/tsconfig.build.json": `{
   "extends": "./tsconfig.json",
+  "compilerOptions": { "outDir": "[[.Build]]" },
   "exclude": ["src/**/*.[[.TestSuffix]].ts"]
 }
 `,
@@ -90,6 +91,7 @@ const libTsconfig = `{
   "extends": "[[.Up]]tsconfig.base.json",
   "compilerOptions": {
     "rootDir": "src",
+    "outDir": "[[.Build]]",
     "rewriteRelativeImportExtensions": true,
     "types": [[.TSTypes]][[.TSPaths]]
   },
@@ -136,12 +138,11 @@ func withGreetingSlice(templates map[string]string) map[string]string {
 }
 
 // shapeVars are the template variables the package.json of a project reads:
-// esbuild builds with esbuild, dist leads the entry points to the build folder,
-// and build says the project has a build script (a lib has none unless the
-// shape it follows asks for a build).
+// esbuild builds with esbuild, and dist leads the entry points to the build
+// folder. Every lib has a build: an app that deploys it (a function app's
+// package, a container) runs the build, not the TypeScript sources.
 const shapeVars = `[[- $esbuild := eq (index .Shape "build.tool") "esbuild" -]]
 [[- $dist := eq (index .Shape "exports.target") "dist" -]]
-[[- $build := or $esbuild $dist (eq (index .Shape "build.tool") "tsc") -]]
 [[- $map := eq (index .Shape "exports.map") "map" -]]
 `
 
@@ -193,7 +194,7 @@ var appTemplates = map[string]string{
   }
 }
 `,
-	"[[.Dir]]/src/main.ts": `import { greet } from './greeting/index.ts'
+	"[[.Dir]]/src/main.ts": `import { greet } from './features/greeting/index.ts'
 
 process.stdout.write(greet('world').message + '\n')
 `,
@@ -207,8 +208,8 @@ var libTemplates = map[string]string{
   "type": "module",
   "smith": { "kind": "lib"[[if .Stack]], "stack": "[[.Stack]]"[[end]] },
 ` + entryPoints + `  "scripts": {
-[[if $build]]    "build": "` + libraryBuild + `",
-[[end]]    "typecheck": "tsc -p ` + typecheckProject + `"
+    "build": "` + libraryBuild + `",
+    "typecheck": "tsc -p ` + typecheckProject + `"
   }
 }
 `,

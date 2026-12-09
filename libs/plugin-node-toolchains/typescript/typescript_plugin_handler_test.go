@@ -135,8 +135,10 @@ func TestTypeScriptPackageAndAppFollowTheBuildTool(t *testing.T) {
 
 func TestTypeScriptLibWithoutShapeKeepsTheDefault(t *testing.T) {
 	project, root := generated(t, protocol.ProjectLib, nil)
-	if !strings.Contains(project, `"exports": "./src/index.ts"`) || strings.Contains(project, `"build"`) {
-		t.Errorf("the default lib exports its source and has no build:\n%s", project)
+	// The lib exports its source and builds into its own dist: an app that
+	// deploys it (a function app's package) runs the build.
+	if !strings.Contains(project, `"exports": "./src/index.ts"`) || !strings.Contains(project, `"build": "tsc -p tsconfig.build.json --outDir dist"`) {
+		t.Errorf("the default lib exports its source and builds into dist:\n%s", project)
 	}
 	if strings.Contains(root, `"esbuild"`) {
 		t.Errorf("the root pins esbuild without being asked:\n%s", root)

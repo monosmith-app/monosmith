@@ -82,7 +82,7 @@ func templateSet(plan choicedata.Plan) scaffolding.TemplateSet {
 	}
 	return scaffolding.TemplateSet{
 		Slice: files, Root: tsconfigchain.BrowserRoot(), DevDependencies: plan.DevDependencies, Overrides: plan.Overrides,
-		Slots: plan.Slots, Scripts: plan.Tasks, Dependencies: plan.Dependencies,
+		Slots: plan.Slots, Scripts: plan.Tasks, Dependencies: plan.Dependencies, AppZones: true,
 	}
 }
 

@@ -25,7 +25,7 @@ entry = ["main.tsx"]
 "src/main.tsx" = '''
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { App } from './app/index.ts'
+import { App } from './features/app-shell/index.ts'
 [[range index .Slots "entry.imports"]][[.]]
 [[end]]
 const root = document.getElementById('app')
@@ -39,7 +39,7 @@ createRoot(root).render(
 )
 '''
 
-"src/app/app.component.tsx" = '''
+"src/features/app-shell/app.component.tsx" = '''
 import { greet } from '../greeting'
 
 /** The app's root component. */
@@ -48,6 +48,6 @@ export function App () {
 }
 '''
 
-"src/app/index.ts" = '''
+"src/features/app-shell/index.ts" = '''
 export { App } from './app.component.tsx'
 '''

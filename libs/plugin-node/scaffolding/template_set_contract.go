@@ -29,6 +29,11 @@ type TemplateSet struct {
 	// Dependencies are the project's package.json dependencies, read by a
 	// template as .Dependencies (sorted by name).
 	Dependencies map[string]string
+	// AppZones puts an app's slices under src/features (with integrations and
+	// shared beside it), the layout the vertical-slices lint asks of an app. A
+	// framework that mandates its own folders (Angular's src/app, Electron's
+	// process folders) leaves it false and keeps its slices under src.
+	AppZones bool
 }
 
 // Pair is one name and value of a sorted map, as a template reads it. The

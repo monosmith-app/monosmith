@@ -31,6 +31,10 @@ var Installer = func(workspaceRoot string) error {
 
 type templateData struct {
 	Dir, Name, Package, Stack string
+	// Slices is the folder a project's starter slices go in, relative to the
+	// project: "src/features/" for an app whose template set asks for the app
+	// zones, else "src/".
+	Slices string
 	// Build is the project's build directory relative to it
 	// (../../dist/apps/web): every build goes to the workspace's dist/.
 	Build string
@@ -135,6 +139,10 @@ func newTemplateData(workspaceRoot string, params protocol.GenerateParams, set T
 	// into the workspace's dist/<project dir> unless its shape says otherwise.
 	if params.Shape[discovery.ShapeBuildOutput] == discovery.ShapeOutputProject || !discovery.BuildsLikeApp(params.Kind, params.Stack == discovery.VSCodeExtensionStack) {
 		data.Build, data.BuildLocal = "dist", true
+	}
+	data.Slices = "src/"
+	if set.AppZones && params.Kind == protocol.ProjectApp {
+		data.Slices = "src/features/"
 	}
 	data.BuildConfig, data.TsconfigSpec = TsconfigSet(params.Shape)
 	data.TSTypes = `["node"]`
