@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // PackOptions say what PackFunctionApp packs.
@@ -107,6 +108,12 @@ func PackFunctionApp(o PackOptions) (string, error) {
 	if err := vendorLibraries(tools, o.ProjectDir, stage, staged, o.Prebuilt); err != nil {
 		return "", err
 	}
+	if err := carryWorkspaceOverrides(o.ProjectDir, stage, staged); err != nil {
+		return "", err
+	}
+	if err := vendorTarballs(o.ProjectDir, stage, staged); err != nil {
+		return "", err
+	}
 	if o.CheckOnly {
 		return "", nil
 	}
@@ -161,6 +168,46 @@ func vendorLibraries(tools Tools, projectDir, stage string, staged map[string]an
 		} else {
 			overrides[name] = spec
 		}
+	}
+	return writeManifest(filepath.Join(stage, "package.json"), staged)
+}
+
+// vendorTarballs copies each package tarball the app names by a path
+// (file:../../libs/x/x-1.0.0.tgz) into the stage, and points the manifest of
+// the stage at the copy. The path is relative to the project, so from the
+// stage, which is elsewhere, npm finds nothing. A file: folder is left alone:
+// a library of the workspace is vendored by vendorLibraries.
+//
+// Parameters: projectDir is the app's folder; stage the folder that is zipped;
+// staged its manifest, which is rewritten in place and on disk.
+// Returns an error when a named tarball is missing or cannot be copied.
+func vendorTarballs(projectDir, stage string, staged map[string]any) error {
+	changed := false
+	for _, key := range []string{"dependencies", "overrides"} {
+		specs := stringMap(staged[key])
+		for name, v := range specs {
+			spec, _ := v.(string)
+			rel, ok := strings.CutPrefix(spec, "file:")
+			if !ok || strings.HasPrefix(rel, "./vendor/") || !strings.HasSuffix(rel, ".tgz") {
+				continue
+			}
+			from := filepath.Join(projectDir, filepath.FromSlash(rel))
+			if _, err := os.Stat(from); err != nil {
+				return fmt.Errorf("%s names %s, which is not there: %w", name, rel, err)
+			}
+			to := filepath.Join(stage, "vendor", filepath.Base(from))
+			if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
+				return err
+			}
+			if err := copyFile(from, to); err != nil {
+				return err
+			}
+			specs[name] = "file:./vendor/" + filepath.Base(from)
+			changed = true
+		}
+	}
+	if !changed {
+		return nil
 	}
 	return writeManifest(filepath.Join(stage, "package.json"), staged)
 }

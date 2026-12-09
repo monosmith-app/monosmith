@@ -238,3 +238,87 @@ func TestACheckLeavesTheStageAndZipOfThePackageTaskAlone(t *testing.T) {
 		}
 	}
 }
+
+func TestPackFunctionAppVendorsATarballTheAppNamesByPath(t *testing.T) {
+	workspace := t.TempDir()
+	project := filepath.Join(workspace, "apps", "api")
+	build := filepath.Join(workspace, "dist", "apps", "api")
+	write(t, filepath.Join(workspace, "libs", "craw", "craw-1.0.0.tgz"), "tarball")
+	write(t, filepath.Join(build, "package.json"), `{"name":"api","dependencies":{"craw":"file:../../libs/craw/craw-1.0.0.tgz"}}`)
+	write(t, filepath.Join(build, "dist", "index.js"), "x")
+	tools := Tools{Run: func(dir string, argv []string) error { return nil }}
+	zipPath, err := PackFunctionApp(PackOptions{ProjectDir: project, BuildDir: build, Name: "api", Tools: tools})
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := zipNames(t, zipPath)
+	if !slices.Contains(names, "vendor/craw-1.0.0.tgz") {
+		t.Errorf("the tarball is copied into the zip: %v", names)
+	}
+	zr, err := zip.OpenReader(zipPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = zr.Close() }()
+	for _, f := range zr.File {
+		if f.Name != "package.json" {
+			continue
+		}
+		r, _ := f.Open()
+		raw := make([]byte, f.UncompressedSize64)
+		_, _ = r.Read(raw)
+		_ = r.Close()
+		if !strings.Contains(string(raw), `"file:./vendor/craw-1.0.0.tgz"`) {
+			t.Errorf("the manifest points at the copy: %s", raw)
+		}
+	}
+}
+
+func TestPackFunctionAppNamesATarballThatIsMissing(t *testing.T) {
+	project, build := t.TempDir(), filepath.Join(t.TempDir(), "out")
+	write(t, filepath.Join(build, "package.json"), `{"name":"api","dependencies":{"craw":"file:../gone/craw-1.0.0.tgz"}}`)
+	write(t, filepath.Join(build, "dist", "index.js"), "x")
+	tools := Tools{Run: func(dir string, argv []string) error { return nil }}
+	_, err := PackFunctionApp(PackOptions{ProjectDir: project, BuildDir: build, Name: "api", Tools: tools})
+	if err == nil || !strings.Contains(err.Error(), "craw names ../gone/craw-1.0.0.tgz") {
+		t.Errorf("err = %v", err)
+	}
+}
+
+func TestPackFunctionAppCarriesTheWorkspaceOverrides(t *testing.T) {
+	workspace := t.TempDir()
+	project := filepath.Join(workspace, "apps", "api")
+	build := filepath.Join(workspace, "dist", "apps", "api")
+	write(t, filepath.Join(workspace, "package.json"), `{"workspaces":["apps/*"],
+		"dependencies":{"core":"file:libs/core-2.tgz"},
+		"overrides":{"core":"$core","cli":"$cli","x":{"y":"1"}}}`)
+	write(t, filepath.Join(workspace, "libs", "core-2.tgz"), "core")
+	write(t, filepath.Join(workspace, "libs", "cli-1.tgz"), "cli")
+	write(t, filepath.Join(build, "package.json"), `{"name":"api","dependencies":{"cli":"file:../../libs/cli-1.tgz"}}`)
+	write(t, filepath.Join(build, "dist", "index.js"), "x")
+	var staged map[string]any
+	var vendored error
+	tools := Tools{Run: func(dir string, argv []string) error {
+		if argv[1] == "install" {
+			staged, _ = readManifest(filepath.Join(dir, "package.json"))
+			_, vendored = os.Stat(filepath.Join(dir, "vendor", "core-2.tgz"))
+		}
+		return nil
+	}}
+	if _, err := PackFunctionApp(PackOptions{ProjectDir: project, BuildDir: build, Name: "api", Tools: tools, WithDependencies: true}); err != nil {
+		t.Fatal(err)
+	}
+	overrides := stringMap(staged["overrides"])
+	if overrides["core"] != "file:./vendor/core-2.tgz" {
+		t.Errorf("a $name override takes the root's tarball, vendored: %v", overrides["core"])
+	}
+	if overrides["cli"] != "$cli" {
+		t.Errorf("an override of a direct dependency follows it: %v", overrides["cli"])
+	}
+	if stringMap(overrides["x"])["y"] != "1" {
+		t.Errorf("a nested override is carried: %v", overrides["x"])
+	}
+	if vendored != nil {
+		t.Errorf("the root's tarball is in the stage: %v", vendored)
+	}
+}
