@@ -55,6 +55,32 @@ func TestSaveLookupRestore(t *testing.T) {
 	}
 }
 
+func TestSaveLeavesALinkInTheOutputsOut(t *testing.T) {
+	ws := t.TempDir()
+	s, _ := NewLocalStorage(filepath.Join(ws, ".smith", "cache"))
+	dist := filepath.Join(ws, "dist", "apps", "api")
+	deps := filepath.Join(ws, "apps", "api", "node_modules")
+	_ = os.MkdirAll(dist, 0o755)
+	_ = os.MkdirAll(deps, 0o755)
+	_ = os.WriteFile(filepath.Join(deps, "dep.js"), []byte("dep"), 0o644)
+	_ = os.WriteFile(filepath.Join(dist, "functions.js"), []byte("app"), 0o644)
+	if err := os.Symlink(deps, filepath.Join(dist, "node_modules")); err != nil {
+		t.Skipf("this system cannot make a directory symlink: %v", err)
+	}
+
+	if err := Save(s, ws, "key", "api:build", "apps/api", []string{"../../dist/apps/api"}, nil, time.Second, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	e, err := Lookup(s, "key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(e.Outputs) != 1 || !strings.HasSuffix(e.Outputs[0].Path, "functions.js") {
+		t.Fatalf("want only the compiled file, got %+v", e.Outputs)
+	}
+}
+
 func TestPruneKeepsRecentEntries(t *testing.T) {
 	ws := t.TempDir()
 	s, _ := NewLocalStorage(filepath.Join(ws, "cache"))

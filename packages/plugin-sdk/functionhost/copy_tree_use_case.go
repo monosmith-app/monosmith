@@ -6,10 +6,11 @@ import (
 	"path/filepath"
 )
 
-// copyTree copies a file or a folder with everything in it. A folder named
-// node_modules is left out.
+// copyTree copies a file or a folder with everything in it. An entry named
+// node_modules is left out, whether a folder or a link to one (the link
+// AssembleFunctionApp makes to the project's dependencies).
 func copyTree(from, to string) error {
-	return copyTreeSkipping(from, to, func(name string, isDir bool) bool { return isDir && name == "node_modules" })
+	return copyTreeSkipping(from, to, func(name string, _ bool) bool { return name == "node_modules" })
 }
 
 // copyTreeSkipping is copyTree with the entries that skip names left out: a

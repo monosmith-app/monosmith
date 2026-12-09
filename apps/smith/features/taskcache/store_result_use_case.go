@@ -36,6 +36,11 @@ func Save(s Storage, root, key, task, projectRoot string, outputs []string, log 
 			if err != nil || d.IsDir() {
 				return err
 			}
+			// Only regular files are outputs: a link (the node_modules link of a
+			// function app's build folder) points at files the task did not make.
+			if !d.Type().IsRegular() {
+				return nil
+			}
 			info, err := d.Info()
 			if err != nil {
 				return err
