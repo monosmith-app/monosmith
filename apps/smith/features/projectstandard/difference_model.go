@@ -35,6 +35,16 @@ type Difference struct {
 	Remove bool
 }
 
+// Unrecorded is an option smith.toml records for a project's file that the
+// standard no longer keeps (ADR 0115 keeps only the Recordable paths, such as
+// compilerOptions.paths). Applying the standard removes it from smith.toml.
+type Unrecorded struct {
+	// Project is the project's name; ConfigFile is the file's path inside it.
+	Project, ConfigFile string
+	// Path is the key path inside the file (["compilerOptions", "lib"]).
+	Path []string
+}
+
 // Edits are the file writes that apply the difference: the copy of the file
 // it replaces or removes first, then the new content or the removal.
 func (d Difference) Edits() []protocol.FileEdit {

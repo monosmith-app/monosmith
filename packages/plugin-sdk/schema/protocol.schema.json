@@ -2034,6 +2034,23 @@
       },
       "required": ["project", "patterns"]
     },
+    "StandardDependencies": {
+      "description": "StandardDependencies are the development dependencies one project's tools need in a manifest.",
+      "type": "object",
+      "properties": {
+        "project": {"type": "string", "description": "Project is the project whose tools need the packages."},
+        "path": {
+          "type": "string",
+          "description": "Path is the workspace-relative manifest that lists them, with forward slashes (\"package.json\")."
+        },
+        "packages": {
+          "type": "object",
+          "additionalProperties": {"type": "string"},
+          "description": "Packages are the package names and the version ranges to add."
+        }
+      },
+      "required": ["project", "path", "packages"]
+    },
     "StandardFileContent": {
       "description": "StandardFileContent is smith's standard for one file.",
       "type": "object",
@@ -2106,6 +2123,11 @@
           "type": "array",
           "items": {"$ref": "#/$defs/StandardConfigs"},
           "description": "Configs name, project by project, the files that are configuration of the project's tools. A file in the project's folder that matches one and that no plugin gives a standard for is removed, its copy kept as <file>.pre-smith."
+        },
+        "devDependencies": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/StandardDependencies"},
+          "description": "DevDependencies are the packages the projects' tools need in a manifest's development dependencies (for Node, the workspace root's package.json). The host adds each one the manifest lacks and keeps every one it has, with its own version."
         }
       },
       "required": ["files"]

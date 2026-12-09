@@ -40,7 +40,7 @@ typecheck = "tsc -p tsconfig.json --noEmit"
   "extends": "[[.Up]]tsconfig.base.json",
   "compilerOptions": {
     "rootDir": "src",
-    "types": ["node"[[range index .Slots "tsconfig.types"]], "[[.]]"[[end]]]
+    "types": ["node"[[range index .Slots "tsconfig.types"]], "[[.]]"[[end]][[.JestTypes]]]
   },
   "include": ["src"]
 }

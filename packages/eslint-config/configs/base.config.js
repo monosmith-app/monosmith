@@ -143,4 +143,13 @@ export default [
       'unicorn/no-top-level-side-effects':                    'off',
     },
   },
+  {
+    // A contract or a model holds data that is stored or sent, and its fields
+    // keep the data's own names: `addOnAgreementNumber` is an add-on's number,
+    // and `addSpecs` or `createPassword` is a stored flag. Renaming one changes
+    // the format, so the verb-prefix rule is right only about other bindings.
+    name:  'monosmith/data-field-names',
+    files: ['**/*.{contract,model}.{ts,mts,cts,tsx}'],
+    rules: { 'unicorn/no-non-function-verb-prefix': 'off' },
+  },
 ]

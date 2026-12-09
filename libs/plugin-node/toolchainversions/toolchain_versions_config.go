@@ -17,6 +17,9 @@ const (
 	TypesJest = "^30.0.0"
 	// Jest is the version of jest and of @jest/globals, which must match.
 	Jest = "^30.5.2"
+	// TscAlias rewrites a project's tsconfig paths in the JavaScript tsc
+	// writes, so the built app resolves its import aliases at runtime.
+	TscAlias = "^1.9.12"
 )
 
 // Ranges maps each package named above to its range.
@@ -31,5 +34,6 @@ func Ranges() map[string]string {
 		"jest":          Jest,
 		"@jest/globals": Jest,
 		"@types/jest":   TypesJest,
+		"tsc-alias":     TscAlias,
 	}
 }

@@ -189,6 +189,9 @@ registry = "github-release"           # pack it and attach the package file (npm
 [projects.orders]
 slot_settings = ["MODE"]              # an Azure function app's settings that stay with a deployment slot (slotSetting true in dist/drop/<app>/env/<env>.json); default: none (plugins/using/catalogue/functions.md)
 
+[projects.web]
+owns = ["vite.config.ts", "package.json#jest"] # configuration smith standardize keeps as it is: project-relative files, or a top-level key of a JSON file after a # (manual/standardize.md)
+
 [projects.api.settings.docker]        # a plugin's settings for this project, by plugin name; only the plugin that owns them reads them (docker here)
 context = "services/api"
 

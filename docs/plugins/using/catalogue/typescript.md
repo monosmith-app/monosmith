@@ -28,7 +28,7 @@ Nothing it writes replaces a file that exists.
 | Kind | Scripts it writes | Notes |
 |---|---|---|
 | `lib` | `typecheck` | a library is imported from its sources (`"exports": "./src/index.ts"`), so it has no `build` |
-| `app` | `build` (`tsc -p tsconfig.build.json`), `typecheck`, `start` (`node ../../dist/apps/<name>/main.js`) | `main` points at the build output in `dist/` |
+| `app` | `build` (`tsc -p tsconfig.build.json`), `typecheck`, `start` (`node --enable-source-maps ../../dist/apps/<name>/main.js`), `dev` (`node --watch --inspect --conditions=source src/main.ts`: restarts on change, with a debugger) | `main` points at the build output in `dist/` |
 | `package` | `build`, `typecheck` | published as compiled JavaScript |
 
 The node plugin reads the scripts and creates the tasks `build`, `typecheck` and `start`; see
@@ -62,7 +62,7 @@ Try: smith test -p a-ts
 
 The starter is a `greeting` slice (a use case and a contract) in the vertical-slice layout. The
 manifest records the stack: `"smith": { "kind": "lib", "stack": "node-ts" }`. The workspace gets a
-`tsconfig.base.json`, which only extends `@monosmith/tsconfig/node.json` (target `es2023`, `module: nodenext`, `strict`,
+`tsconfig.base.json`, which only extends `@monosmith/tsconfig/node.json` (target `es2025`, `module: nodenext`, `strict`,
 `verbatimModuleSyntax`, `erasableSyntaxOnly`, `rewriteRelativeImportExtensions`: the options live in that package, so you
 adapt them by setting a value in the base), and the root `package.json` gets the `typescript`, `@types/node` and
 `@monosmith/tsconfig` dev dependencies. Each project's `tsconfig.json` extends the base and holds only `rootDir` and `include`;

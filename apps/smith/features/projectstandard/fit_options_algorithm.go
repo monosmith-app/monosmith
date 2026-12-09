@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 
@@ -47,7 +48,7 @@ func fit(f protocol.StandardFileContent, disk []byte, exists bool, recorded map[
 	if err != nil {
 		return fitted{}, fmt.Errorf("the standard is not a JSON object: %w", err)
 	}
-	if err := mergeInto(doc, recorded); err != nil {
+	if err := mergeInto(doc, keptOf(recorded, f.Recordable)); err != nil {
 		return fitted{}, err
 	}
 	if !exists {
@@ -83,6 +84,56 @@ func fit(f protocol.StandardFileContent, disk []byte, exists bool, recorded map[
 	out.Same = reflect.DeepEqual(have, want)
 	out.Content = doc.Bytes()
 	return out, nil
+}
+
+// keptOf is the part of a file's recorded table at the paths the standard lets
+// the project keep; an option recorded anywhere else is stale and has no
+// effect.
+func keptOf(recorded map[string]any, recordable []string) map[string]any {
+	out := map[string]any{}
+	for _, p := range recordable {
+		path := splitPath(p)
+		v, ok := lookup(recorded, path)
+		if !ok {
+			continue
+		}
+		m := out
+		for _, k := range path[:len(path)-1] {
+			sub, ok := m[k].(map[string]any)
+			if !ok {
+				sub = map[string]any{}
+				m[k] = sub
+			}
+			m = sub
+		}
+		m[path[len(path)-1]] = v
+	}
+	return out
+}
+
+// staleOf are the key paths of a file's recorded table that the standard does
+// not let the project keep, down to each recorded value, so each one can be
+// removed from its table.
+func staleOf(recorded map[string]any, recordable []string, prefix []string) [][]string {
+	var out [][]string
+	keys := make([]string, 0, len(recorded))
+	for k := range recorded {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		path := append(append([]string{}, prefix...), k)
+		dotted := strings.Join(path, ".")
+		if slices.Contains(recordable, dotted) {
+			continue
+		}
+		if sub, ok := recorded[k].(map[string]any); ok {
+			out = append(out, staleOf(sub, recordable, path)...)
+			continue
+		}
+		out = append(out, path)
+	}
+	return out
 }
 
 // mergeInto sets the recorded values in the document: an object merges into

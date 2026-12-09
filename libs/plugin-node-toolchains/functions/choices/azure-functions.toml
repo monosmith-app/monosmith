@@ -8,6 +8,9 @@ language = "node"
 roles = ["scaffold"]
 needs = ["trigger", "runtime", "lint", "test"]
 dependencies = ["@azure/functions"]
+# dev runs the compiler in watch mode beside the Functions host (run-p), and Azurite
+# for the triggers that need storage.
+dev_dependencies = ["npm-run-all2", "azurite"]
 
 [slots]
 main = ["dist/functions/*.js"]

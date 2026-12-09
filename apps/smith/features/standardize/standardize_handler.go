@@ -57,7 +57,7 @@ plugins give no standard yet, is named and left alone.`,
 			for _, n := range plan.Notes {
 				fmt.Fprintf(out, "Note: %s\n", n)
 			}
-			if len(plan.Differences) == 0 {
+			if plan.Empty() {
 				fmt.Fprintln(out, "Nothing to standardize: the configuration of every project with a standard is the standard.")
 				return nil
 			}
@@ -73,7 +73,7 @@ plugins give no standard yet, is named and left alone.`,
 			if err != nil || !proceed {
 				return err
 			}
-			written, err := projectstandard.Apply(s.Root, plan.Differences, out)
+			written, err := projectstandard.Apply(s.Root, plan.Differences, plan.Unrecorded, out)
 			if err != nil {
 				return err
 			}

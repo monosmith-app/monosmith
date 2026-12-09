@@ -29,6 +29,9 @@ files are not part of it.
 | a `package.json` script the standard does not name | stays |
 | a config file the standard does not have (`tsconfig*.json`, `eslint.config.*`, `.eslintrc*`, `jest.config.*`, `vitest.config.*`, `vite.config.*`, `babel.config.*`, `.babelrc*`) | is removed |
 | a config file the standard has and you do not | is created |
+| a file or key the project owns (`owns` in `smith.toml`) | stays as it is |
+| an option `smith.toml` records other than the import paths | is removed from `smith.toml` |
+| a tool a standard script runs and the workspace root lacks (`tsc-alias`, `npm-run-all2`, `azurite`) | is added to the root's `devDependencies`; run `npm install` after |
 
 The recorded paths sit in a table for each project and file:
 
@@ -36,6 +39,22 @@ The recorded paths sit in a table for each project and file:
 [projects.web.config."tsconfig.json".compilerOptions]
 paths = { "@/*" = ["./src/*"] }
 ```
+
+A project that keeps import paths gets `tsc-alias` after each `tsc` build, so the built code
+resolves them at runtime.
+
+## Keeping what the project owns
+
+Some configuration is the project's own, not its stack's: a `vite.config.ts` with the app's build
+steps, or a Jest configuration with the project's mocks. Name it in `owns`, as a project-relative
+file or as a top-level key of a JSON file after a `#`:
+
+```toml
+[projects.app]
+owns = ["vite.config.ts", "package.json#jest"]
+```
+
+smith neither replaces nor removes what a project owns, and the plan lists it in a note.
 
 A project with no stack, or whose stack's plugins give no standard yet, keeps its configuration.
 The plan says which projects these are, in one line per reason.

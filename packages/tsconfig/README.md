@@ -25,7 +25,7 @@ would override the base. The `jsx` option is set by the React project itself.
 
 | File | For |
 |---|---|
-| `base.json` | every TypeScript project: strict, ES2023, Node's module resolution |
+| `base.json` | every TypeScript project: strict, ES2025 (what Node 24 runs), Node's module resolution |
 | `node.json` | Node apps, libraries and packages (adds the `node` types) |
 
 Only `compilerOptions` live here: `include`, `exclude` and `paths` resolve

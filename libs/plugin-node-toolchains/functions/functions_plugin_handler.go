@@ -98,6 +98,29 @@ func addAppTasks(plan choicedata.Plan, root string) {
 	plan.Tasks["build"] = functionhost.AssembleTask(host)
 	plan.Tasks["start"] = functionhost.StartTask(host, root, trigger)
 	plan.Tasks["package"] = functionhost.PackageTask(host, root)
+	if host == functionhost.Azure {
+		maps.Copy(plan.Tasks, azureDevTasks(root, trigger))
+	}
+}
+
+// azureDevTasks are the scripts that run an Azure function app while it is
+// developed: dev builds once, then runs the compiler in watch mode beside the
+// Functions host. The host restarts its Node worker when the build changes,
+// and the worker opens a debugger on port 9229 and maps stack traces to the
+// TypeScript sources. A trigger other than HTTP needs storage, so dev starts
+// Azurite too.
+func azureDevTasks(root, trigger string) map[string]string {
+	build := protocol.BuildDirFromProject(root)
+	tasks := map[string]string{
+		"watch":   "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+		"host":    "func start --javascript --script-root " + build + ` --language-worker -- "--inspect=9229 --enable-source-maps"`,
+		"azurite": "azurite --silent --location ./.azurite",
+		"dev":     "npm run build && run-p watch host",
+	}
+	if trigger != functionhost.TriggerHTTP {
+		tasks["dev"] = "npm run build && run-p azurite watch host"
+	}
+	return tasks
 }
 
 // nextSteps are printed after a function app is made: how to run it, what the

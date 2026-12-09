@@ -2,6 +2,7 @@ package projectstandard
 
 import (
 	"fmt"
+	"path"
 	"slices"
 
 	"github.com/monosmith-app/monosmith/apps/smith/features/session"
@@ -12,9 +13,9 @@ import (
 // configuration and compares it with the files on disk (ADR 0115). The
 // language plugin and the stack's toolchain plugins are asked about every
 // project they serve; a scaffold plugin only about the projects whose stack it
-// scaffolds, so two templates never give the same file. The projects are
-// asked about without their shape: the shape describes the files a project
-// has now, and the standard is the stack's own, not one fitted to them.
+// scaffolds, so two templates never give the same file. Each plugin reads
+// from the project's shape only what the standard keeps (how it builds), never
+// the layout of the files it has now.
 //
 // Parameters: s is the open session; only names the projects to ask about
 // (nil for every project).
@@ -28,7 +29,7 @@ func Differences(s *session.Session, only map[string]bool) (Answer, error) {
 		if only != nil && !only[p.Name] {
 			continue
 		}
-		projects = append(projects, unshaped(p.Project))
+		projects = append(projects, p.Project)
 		if p.Stack == "" || p.Stack == protocol.NoStack || s.Stacks == nil {
 			continue
 		}
@@ -49,7 +50,7 @@ func Differences(s *session.Session, only map[string]bool) (Answer, error) {
 			if scaffolds && scaffold[p.Name] != name {
 				continue
 			}
-			asked = append(asked, unshaped(p.Project))
+			asked = append(asked, p.Project)
 		}
 		res, err := Ask(c, asked, choices)
 		if err != nil {
@@ -59,16 +60,24 @@ func Differences(s *session.Session, only map[string]bool) (Answer, error) {
 		joined.Files = append(joined.Files, res.Files...)
 		joined.Scripts = append(joined.Scripts, res.Scripts...)
 		joined.Configs = append(joined.Configs, res.Configs...)
+		joined.DevDependencies = append(joined.DevDependencies, res.DevDependencies...)
 	}
-	a, err := Collect(s.Root, projects, joined, RecordedOf(s.Config))
+	a, err := Collect(s.Root, projects, joined, RecordedOf(s.Config), ownedOf(s))
 	if err != nil {
 		return a, err
 	}
 	return a, failed
 }
 
-// unshaped is the project without its shape, as `smith add --fresh` sees it.
-func unshaped(p protocol.Project) protocol.Project {
-	p.Shape = nil
-	return p
+// ownedOf are the workspace-relative config files, and the keys of JSON files
+// ("apps/web/package.json#jest"), the projects own, from each project's owns
+// in smith.toml.
+func ownedOf(s *session.Session) map[string]bool {
+	out := map[string]bool{}
+	for _, p := range s.Graph.Projects {
+		for _, f := range s.Config.Projects[p.Name].Owns {
+			out[path.Join(p.Root, f)] = true
+		}
+	}
+	return out
 }

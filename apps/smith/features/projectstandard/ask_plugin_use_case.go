@@ -28,6 +28,12 @@ type Answer struct {
 	// project with no stack, or a stack whose plugins have no standard yet):
 	// smith leaves them as they are.
 	NoStandard []string
+	// Unrecorded are the options smith.toml records that the standard no
+	// longer keeps; applying removes them from smith.toml.
+	Unrecorded []Unrecorded
+	// Owned are the workspace-relative config files the projects own
+	// ([projects.<name>] owns): smith leaves them as they are.
+	Owned []string
 	// Warnings say what a change may break: a kept script that names a file
 	// the standard removes.
 	Warnings []string
@@ -59,15 +65,18 @@ func Ask(c *host.Client, projects []protocol.Project, choices map[string][]strin
 //   - the keys standards of one manifest are joined, the scripts among them:
 //     a script the standard has takes its command, every other script stays;
 //   - a file of the project's folder that matches its config patterns and that
-//     no plugin gives is removed, its copy kept as <file>.pre-smith.
+//     no plugin gives is removed, its copy kept as <file>.pre-smith;
+//   - a file the project owns is neither compared nor removed, and a key it
+//     owns ("package.json#jest") keeps its value.
 //
 // Parameters: root is the workspace; projects are the projects asked about;
 // res is the plugins' answers joined; recorded are the options smith.toml
-// records.
+// records; owned are the workspace-relative files, and keys of files, the
+// projects own.
 // Returns: the answer.
 // Errors: a standard file does not fit its mode, or a file on disk does not
 // parse in its format.
-func Collect(root string, projects []protocol.Project, res protocol.StandardResult, recorded Recorded) (Answer, error) {
+func Collect(root string, projects []protocol.Project, res protocol.StandardResult, recorded Recorded, owned map[string]bool) (Answer, error) {
 	var a Answer
 	roots := map[string]string{"": ""}
 	covered := map[string]bool{"": true}
@@ -95,6 +104,21 @@ func Collect(root string, projects []protocol.Project, res protocol.StandardResu
 			continue
 		}
 		standard[f.Path] = true
+		if owned[f.Path] {
+			a.Owned = append(a.Owned, f.Path)
+			continue
+		}
+		if f.Mode == protocol.StandardKeys {
+			for _, k := range slices.Sorted(maps.Keys(f.Keys)) {
+				if owned[f.Path+"#"+k] {
+					delete(f.Keys, k)
+					a.Owned = append(a.Owned, f.Path+"#"+k)
+				}
+			}
+			if len(f.Keys) == 0 {
+				continue
+			}
+		}
 		d, differs, err := compareFile(root, projectRoot, f, recorded)
 		if err != nil {
 			return a, fmt.Errorf("the standard of %s: %w", f.Path, err)
@@ -102,6 +126,10 @@ func Collect(root string, projects []protocol.Project, res protocol.StandardResu
 		if differs {
 			a.Differences = append(a.Differences, d)
 		}
+	}
+	a.Unrecorded = unrecorded(projects, covered, files, recorded)
+	for p := range owned {
+		standard[p] = true
 	}
 	removed, err := removals(root, roots, covered, res.Configs, standard)
 	if err != nil {
@@ -111,6 +139,36 @@ func Collect(root string, projects []protocol.Project, res protocol.StandardResu
 	a.Differences = append(a.Differences, removed...)
 	a.Warnings = scriptWarnings(root, res.Scripts, removed)
 	return a, nil
+}
+
+// unrecorded are the options smith.toml records for the covered projects that
+// their standard does not keep: on a file the standard has, every key outside
+// its Recordable paths; on a file it does not have, every key.
+func unrecorded(projects []protocol.Project, covered map[string]bool, files []protocol.StandardFileContent, recorded Recorded) []Unrecorded {
+	var out []Unrecorded
+	for _, p := range projects {
+		if !covered[p.Name] {
+			continue
+		}
+		recordable := map[string][]string{}
+		for _, f := range files {
+			if f.Project == p.Name {
+				recordable[strings.TrimPrefix(f.Path, strings.TrimSuffix(p.Root, "/")+"/")] = f.Recordable
+			}
+		}
+		tables := recorded[p.Name]
+		names := make([]string, 0, len(tables))
+		for name := range tables {
+			names = append(names, name)
+		}
+		slices.Sort(names)
+		for _, name := range names {
+			for _, path := range staleOf(tables[name], recordable[name], nil) {
+				out = append(out, Unrecorded{Project: p.Name, ConfigFile: name, Path: path})
+			}
+		}
+	}
+	return out
 }
 
 // compareFile fits a JSON whole-file standard to its project, then compares
@@ -173,6 +231,9 @@ func joinKeys(root string, res protocol.StandardResult, covered map[string]bool)
 		}
 		maps.Copy(scripts[s.Path], s.Scripts)
 	}
+	if err := joinDevDependencies(root, res.DevDependencies, covered, keysOf); err != nil {
+		return nil, err
+	}
 	for _, s := range order {
 		merged, ok, err := mergedScripts(root, s.Path, scripts[s.Path])
 		if err != nil {
@@ -186,6 +247,70 @@ func joinKeys(root string, res protocol.StandardResult, covered map[string]bool)
 	}
 	return out, nil
 }
+
+// joinDevDependencies sets, on each manifest that lacks some of the packages
+// the covered projects' tools need, its "devDependencies" with them added; a
+// package the manifest has keeps its version.
+func joinDevDependencies(root string, deps []protocol.StandardDependencies, covered map[string]bool, keysOf func(protocol.StandardFileContent) *protocol.StandardFileContent) error {
+	want := map[string]map[string]string{}
+	var paths []string
+	for _, d := range deps {
+		if !covered[d.Project] {
+			continue
+		}
+		if want[d.Path] == nil {
+			want[d.Path] = map[string]string{}
+			paths = append(paths, d.Path)
+		}
+		maps.Copy(want[d.Path], d.Packages)
+	}
+	for _, p := range paths {
+		raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(p)))
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		doc, err := jsondoc.ParseDocument(jsondoc.StripComments(raw))
+		if err != nil {
+			return fmt.Errorf("%s: not a JSON object smith can read: %w", p, err)
+		}
+		var have struct {
+			Dependencies, DevDependencies, OptionalDependencies map[string]any
+		}
+		_ = json.Unmarshal(jsondoc.StripComments(raw), &have)
+		dev := doc.Object("devDependencies", true)
+		added := false
+		for _, name := range slices.Sorted(maps.Keys(want[p])) {
+			if slices.ContainsFunc(append([]string{name}, sameTool[name]...), func(n string) bool {
+				return have.Dependencies[n] != nil || have.DevDependencies[n] != nil || have.OptionalDependencies[n] != nil
+			}) {
+				continue
+			}
+			dev.SetString(name, want[p][name])
+			added = true
+		}
+		if !added {
+			continue
+		}
+		var compact bytes.Buffer
+		if err := json.Compact(&compact, dev.Bytes()); err != nil {
+			return err
+		}
+		joined := keysOf(protocol.StandardFileContent{Path: p, Mode: protocol.StandardKeys, Format: "json", Reason: reasonDevDependencies})
+		joined.Keys["devDependencies"] = compact.Bytes()
+	}
+	return nil
+}
+
+// sameTool names, for a package the standard adds, the packages that give
+// the same commands: a manifest that has one of them needs no other.
+// npm-run-all2 is the maintained fork of npm-run-all, and both install run-p.
+var sameTool = map[string][]string{"npm-run-all2": {"npm-run-all"}}
+
+// reasonDevDependencies says why the standard adds packages to a manifest.
+const reasonDevDependencies = "the standard's scripts run these tools; run npm install after"
 
 // reasonScripts says what the standard scripts give the team.
 const reasonScripts = "every project of the stack runs its tasks with the same commands, as smith add writes them"

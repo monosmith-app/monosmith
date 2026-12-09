@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/monosmith-app/monosmith/libs/plugin-node/discovery"
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/templating"
 )
@@ -23,6 +24,30 @@ var ConfigPatterns = []string{
 // RecordablePaths are the tsconfig keys a project may set itself: its import
 // aliases. smith standardize records them in smith.toml and keeps them.
 var RecordablePaths = []string{"compilerOptions.paths"}
+
+// buildShape are the shape keys the standard keeps: how the project builds and
+// what it publishes. Other projects and the release depend on them, so the
+// standard does not change them. The other keys describe the files the project
+// has now (its tsconfig files, its lint and jest config), and the standard is
+// the stack's own layout, not one fitted to those files.
+var buildShape = []string{discovery.ShapeBuildTool, discovery.ShapeBuildOutput, discovery.ShapeExportsTarget, discovery.ShapeExportsMap}
+
+// StandardShape is the part of a project's shape that its standard keeps.
+//
+// Parameters: shape is the project's shape, as discovery read it.
+// Returns: only the keys of buildShape that the shape has; nil when it has none.
+func StandardShape(shape map[string]string) map[string]string {
+	var out map[string]string
+	for _, k := range buildShape {
+		if v, ok := shape[k]; ok {
+			if out == nil {
+				out = map[string]string{}
+			}
+			out[k] = v
+		}
+	}
+	return out
+}
 
 // IsConfig says whether a file name is the configuration of a Node tool.
 //
@@ -49,7 +74,7 @@ func IsConfig(name string) bool {
 // template of the project's kind.
 func StandardFrom(workspaceRoot string, p protocol.Project, set TemplateSet) protocol.StandardResult {
 	res := protocol.StandardResult{Files: []protocol.StandardFileContent{}}
-	gp := protocol.GenerateParams{Kind: p.Kind, Name: p.Name, Directory: p.Root, Stack: p.Stack, Shape: p.Shape, Facts: p.Facts}
+	gp := protocol.GenerateParams{Kind: p.Kind, Name: p.Name, Directory: p.Root, Stack: p.Stack, Shape: StandardShape(p.Shape), Facts: p.Facts}
 	templates, err := kindTemplates(p.Kind, set)
 	if err != nil {
 		return res
@@ -75,6 +100,12 @@ func StandardFrom(workspaceRoot string, p protocol.Project, set TemplateSet) pro
 		}
 		if base == "package.json" {
 			if scripts := scriptsOf(body); len(scripts) > 0 {
+				if HasImportPaths(workspaceRoot, p.Root) {
+					var deps map[string]string
+					if scripts, deps = WithAliasRewrite(scripts); deps != nil {
+						res.DevDependencies = append(res.DevDependencies, protocol.StandardDependencies{Project: p.Name, Path: "package.json", Packages: deps})
+					}
+				}
 				res.Scripts = append(res.Scripts, protocol.StandardScripts{Project: p.Name, Path: rel, Scripts: scripts})
 			}
 			continue
@@ -89,6 +120,9 @@ func StandardFrom(workspaceRoot string, p protocol.Project, set TemplateSet) pro
 		res.Files = append(res.Files, f)
 	}
 	slices.SortFunc(res.Files, func(a, b protocol.StandardFileContent) int { return strings.Compare(a.Path, b.Path) })
+	if len(set.DevDependencies) > 0 {
+		res.DevDependencies = append(res.DevDependencies, protocol.StandardDependencies{Project: p.Name, Path: "package.json", Packages: set.DevDependencies})
+	}
 	return res
 }
 
@@ -124,6 +158,7 @@ func Standard(workspaceRoot string, params protocol.StandardParams, setFor func(
 		one := StandardFrom(workspaceRoot, p, set)
 		res.Files = append(res.Files, one.Files...)
 		res.Scripts = append(res.Scripts, one.Scripts...)
+		res.DevDependencies = append(res.DevDependencies, one.DevDependencies...)
 	}
 	return res
 }

@@ -43,6 +43,23 @@ type StandardResult struct {
 	// that no plugin gives a standard for is removed, its copy kept as
 	// <file>.pre-smith.
 	Configs []StandardConfigs `json:"configs,omitempty"`
+	// DevDependencies are the packages the projects' tools need in a
+	// manifest's development dependencies (for Node, the workspace root's
+	// package.json). The host adds each one the manifest lacks and keeps every
+	// one it has, with its own version.
+	DevDependencies []StandardDependencies `json:"devDependencies,omitempty"`
+}
+
+// StandardDependencies are the development dependencies one project's tools
+// need in a manifest.
+type StandardDependencies struct {
+	// Project is the project whose tools need the packages.
+	Project string `json:"project"`
+	// Path is the workspace-relative manifest that lists them, with forward
+	// slashes ("package.json").
+	Path string `json:"path"`
+	// Packages are the package names and the version ranges to add.
+	Packages map[string]string `json:"packages"`
 }
 
 // StandardScripts are the scripts of one project's manifest.

@@ -23,7 +23,13 @@ type Plan struct {
 	// Warnings say what the change may break: a kept script that names a
 	// file the change removes.
 	Warnings []string
+	// Unrecorded are the options smith.toml records that the standard no
+	// longer keeps, removed from smith.toml.
+	Unrecorded []projectstandard.Unrecorded
 }
+
+// Empty is true when the plan changes nothing.
+func (p Plan) Empty() bool { return len(p.Differences) == 0 && len(p.Unrecorded) == 0 }
 
 // Projects are the names of the projects whose files change, in order.
 //
@@ -57,8 +63,11 @@ func PlanStandardize(s *session.Session, names []string) (Plan, error) {
 		}
 	}
 	a, err := projectstandard.Differences(s, only)
-	plan := Plan{Differences: a.Differences, Warnings: a.Warnings}
+	plan := Plan{Differences: a.Differences, Warnings: a.Warnings, Unrecorded: a.Unrecorded}
 	plan.Notes = noStandard(s, a.NoStandard)
+	if len(a.Owned) > 0 {
+		plan.Notes = append(plan.Notes, "kept as the project owns it ([projects.<name>] owns in smith.toml): "+strings.Join(a.Owned, ", "))
+	}
 	if err != nil {
 		plan.Notes = append(plan.Notes, err.Error())
 	}

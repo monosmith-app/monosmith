@@ -77,6 +77,11 @@ const FIXTURES: Record<string, string> = {
   'packages/app/src/reports/shared-state.store.spec.ts':  'export const sharedState = 1\n',
   'packages/app/src/reports/fixtures/helper.contract.ts': 'export const fixture = 1\n',
   'packages/app/src/stray.ts':                            'export const stray = 1\n',
+  // Azure Functions' entry, which registers every function: an entry like main.
+  'packages/app/src/functions.ts':                        'export const registered = true\n',
+  // A declaration file names its role before `.d.ts`.
+  'packages/app/src/reports/report-format.contract.d.ts': 'export interface ReportFormat { name: string }\n',
+  'packages/app/src/reports/report-format.d.ts':          'export interface ReportShape { name: string }\n',
   // A folder nested in a slice is a slice of its own now, and `testing` is support.
   'packages/app/src/reports/testing/quote-data.ts':       'export const quote = 1\n',
   'packages/app/src/reports/testing/camelCase.ts':        'export const camel = 1\n',
@@ -298,6 +303,15 @@ describe('monosmith({ verticalSlices })', () => {
     expect(slicesFor('packages/app/src/reports/deeper/inner.use-case.ts')).toEqual([])
     expect(slicesFor('packages/app/src/stray.ts')).toEqual(['vertical-slices/file-role'])
     expect(slicesFor('packages/app/src/content.config.ts')).toEqual([])
+  })
+
+  it('accepts functions.ts at the root of src, as the entry of an Azure function app', () => {
+    expect(slicesFor('packages/app/src/functions.ts')).toEqual([])
+  })
+
+  it('reads the role of a declaration file before .d.ts, and still asks for one', () => {
+    expect(slicesFor('packages/app/src/reports/report-format.contract.d.ts')).toEqual([])
+    expect(slicesFor('packages/app/src/reports/report-format.d.ts')).toEqual(['vertical-slices/file-role'])
   })
 
   it('accepts a group with a feature and an integration, nested to any depth, and a group barrel', () => {

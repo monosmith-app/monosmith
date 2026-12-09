@@ -188,7 +188,8 @@ var appTemplates = map[string]string{
   "scripts": {
     "build": "[[if $esbuild]]esbuild src/main.ts --bundle --packages=external --platform=node --format=esm --outdir=[[.Build]][[else]]tsc -p [[.BuildConfig]] --outDir [[.Build]][[end]]",
     "typecheck": "tsc -p ` + typecheckProject + `",
-    "start": "node [[.Build]]/main.js"
+    "start": "node --enable-source-maps [[.Build]]/main.js",
+    "dev": "node --watch --inspect --conditions=source src/main.ts"
   }
 }
 `,

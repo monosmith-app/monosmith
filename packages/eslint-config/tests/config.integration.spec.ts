@@ -90,10 +90,15 @@ const FIXTURES: Record<string, string> = {
   'tests/setup.ts':       "export const m = require('node:path')\nglobalThis.flag = 1\nexport const s = [3, 1].sort()\n",
   'focused.spec.ts':
     "describe.only('x', () => {\n  it('y', () => {\n    expect(1).toBe(1)\n  })\n})\n",
-  'packages/thing/package.json': '{ "name": "thing", "version": "1.0.0" }\n',
+  'packages/thing/package.json':         '{ "name": "thing", "version": "1.0.0" }\n',
   // The exact shape `@nx/react:library --bundler=rollup` emits into the rollup
   // config it writes for every react-lib.
-  'rollup.fixture.ts':           'export const options = { limit: 10000 }\n',
+  'rollup.fixture.ts':                   'export const options = { limit: 10000 }\n',
+  // Fields of data that crosses a boundary keep the data's names: "add-on" is a noun, and a
+  // stored flag may start with a verb. A local binding still may not.
+  'packages/demo/src/quote.contract.ts': 'export interface Quote { addOnNumber?: string, addSpecs?: boolean }\n',
+  'packages/demo/src/quote.model.ts':    'export interface QuoteLine { createPassword: boolean }\n',
+  'packages/demo/src/verb-binding.ts':   'export const createError = new Error(\'x\')\n',
   // The two mutating array methods whose ES2023 non-mutating copy a generated
   // workspace's own `lib: es2022` cannot typecheck — see the assertion below.
   'array-copy.ts':
@@ -360,6 +365,12 @@ describe('@monosmith/eslint-config', () => {
     // Prettier does not rewrite numeric separators, so the rule could never be
     // satisfied automatically.
     expect(rulesFor('rollup.fixture.ts')).not.toContain('unicorn/numeric-separators-style')
+  })
+
+  it('lets the fields of a contract or model keep their data names, and still checks other bindings', () => {
+    expect(rulesFor('packages/demo/src/quote.contract.ts')).not.toContain('unicorn/no-non-function-verb-prefix')
+    expect(rulesFor('packages/demo/src/quote.model.ts')).not.toContain('unicorn/no-non-function-verb-prefix')
+    expect(rulesFor('packages/demo/src/verb-binding.ts')).toContain('unicorn/no-non-function-verb-prefix')
   })
 
   it('owns formatting itself, reporting it as ordinary lint errors', () => {

@@ -4797,6 +4797,44 @@ public sealed record StandardConfigs : IProtocolValue<StandardConfigs>
     }
 }
 
+/// <summary>StandardDependencies are the development dependencies one project's tools need in a manifest.</summary>
+public sealed record StandardDependencies : IProtocolValue<StandardDependencies>
+{
+    /// <summary>Project is the project whose tools need the packages.</summary>
+    public required string Project { get; init; }
+
+    /// <summary>Path is the workspace-relative manifest that lists them, with forward slashes ("package.json").</summary>
+    public required string Path { get; init; }
+
+    /// <summary>Packages are the package names and the version ranges to add.</summary>
+    public IReadOnlyDictionary<string, string> Packages { get; init; } = new Dictionary<string, string>();
+
+    /// <inheritdoc />
+    public static StandardDependencies Read(JsonAny? value, string path)
+    {
+        var map = ObjectOf(value, path);
+        return new StandardDependencies
+        {
+            Project = StringValue(Member(map, "project"), Join(path, "project")),
+            Path = StringValue(Member(map, "path"), Join(path, "path")),
+            Packages = MapOf(Member(map, "packages"), Join(path, "packages"), StringValue),
+        };
+    }
+
+    /// <inheritdoc />
+    public void Write(JsonBuilder writer)
+    {
+        writer.BeginObject();
+        writer.Property("project");
+        writer.String(Project);
+        writer.Property("path");
+        writer.String(Path);
+        writer.Property("packages");
+        MessageWritingAlgorithm.Map(writer, Packages, (builder1, member1) => builder1.String(member1));
+        writer.EndObject();
+    }
+}
+
 /// <summary>StandardFileContent is smith's standard for one file.</summary>
 public sealed record StandardFileContent : IProtocolValue<StandardFileContent>
 {
@@ -4936,6 +4974,9 @@ public sealed record StandardResult : IProtocolValue<StandardResult>
     /// <summary>Configs name, project by project, the files that are configuration of the project's tools. A file in the project's folder that matches one and that no plugin gives a standard for is removed, its copy kept as &lt;file&gt;.pre-smith.</summary>
     public IReadOnlyList<StandardConfigs> Configs { get; init; } = [];
 
+    /// <summary>DevDependencies are the packages the projects' tools need in a manifest's development dependencies (for Node, the workspace root's package.json). The host adds each one the manifest lacks and keeps every one it has, with its own version.</summary>
+    public IReadOnlyList<StandardDependencies> DevDependencies { get; init; } = [];
+
     /// <inheritdoc />
     public static StandardResult Read(JsonAny? value, string path)
     {
@@ -4945,6 +4986,7 @@ public sealed record StandardResult : IProtocolValue<StandardResult>
             Files = ListOf(Member(map, "files"), Join(path, "files"), StandardFileContent.Read),
             Scripts = ListOf(Member(map, "scripts"), Join(path, "scripts"), StandardScripts.Read),
             Configs = ListOf(Member(map, "configs"), Join(path, "configs"), StandardConfigs.Read),
+            DevDependencies = ListOf(Member(map, "devDependencies"), Join(path, "devDependencies"), StandardDependencies.Read),
         };
     }
 
@@ -4963,6 +5005,11 @@ public sealed record StandardResult : IProtocolValue<StandardResult>
         {
             writer.Property("configs");
             MessageWritingAlgorithm.List(writer, Configs, (builder1, item1) => item1.Write(builder1));
+        }
+        if (DevDependencies is { Count: > 0 })
+        {
+            writer.Property("devDependencies");
+            MessageWritingAlgorithm.List(writer, DevDependencies, (builder1, item1) => item1.Write(builder1));
         }
         writer.EndObject();
     }

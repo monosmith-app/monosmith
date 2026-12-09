@@ -1639,6 +1639,16 @@ export interface StandardConfigs {
   patterns: string[]
 }
 
+/** StandardDependencies are the development dependencies one project's tools need in a manifest. */
+export interface StandardDependencies {
+  /** Project is the project whose tools need the packages. */
+  project: string
+  /** Path is the workspace-relative manifest that lists them, with forward slashes ("package.json"). */
+  path: string
+  /** Packages are the package names and the version ranges to add. */
+  packages: Record<string, string>
+}
+
 /** StandardFileContent is smith's standard for one file. */
 export interface StandardFileContent {
   /**
@@ -1717,6 +1727,12 @@ export interface StandardResult {
    * removed, its copy kept as <file>.pre-smith.
    */
   configs?: StandardConfigs[]
+  /**
+   * DevDependencies are the packages the projects' tools need in a manifest's development
+   * dependencies (for Node, the workspace root's package.json). The host adds each one the manifest
+   * lacks and keeps every one it has, with its own version.
+   */
+  devDependencies?: StandardDependencies[]
 }
 
 /** StandardScripts are the scripts of one project's manifest. */

@@ -61,6 +61,41 @@ config file patterns of a project's language), and `StandardFileContent.owned` g
   import paths and their extra scripts.
 - An option a project really needs (a `lib` with the DOM on a non-web stack, a jest `types` entry)
   is dropped. The verify step finds it. The fix is a stack that gives it, not a recorded option.
-- A Vite app's `vite.config.ts` is replaced too. Custom plugins or proxies in it are lost; the
-  `.pre-smith` copy keeps them.
+- A Vite app's `vite.config.ts` is replaced too, unless the project owns it (see the amendment).
+  Custom plugins or proxies in it are otherwise lost; the `.pre-smith` copy keeps them.
 - Other languages give their standards through the same method when their plugins implement it.
+
+## Amendment: what a real workspace needs
+
+Running the standard on a converted workspace with an Azure function app, a React app and a
+library showed what the first version missed. These rules complete the decision:
+
+1. **The standard keeps how a project builds.** The shape keys `build.tool`, `build.output`,
+   `exports.target` and `exports.map` are passed to the templates, so a library that builds into
+   its own `dist` keeps that output folder. Every other shape key is still ignored.
+2. **Options recorded by ADR 0114 go.** `smith.toml` may still record a project's `lib`, `types`,
+   `include` or a `tsconfig.build.json` `exclude`. `smith standardize` removes every recorded option
+   except the import paths, and drops a config table that is empty after that.
+3. **A project can own a file or a key.** `[projects.<name>] owns = ["vite.config.ts",
+   "package.json#jest"]` names project-relative config files, or a top-level key of a JSON file after
+   a `#`. smith neither replaces nor removes them, and the plan says which it kept. A
+   `vite.config.ts` with the app's own build steps, or a Jest configuration with the project's
+   mocks and setup files, stays the project's.
+4. **The standard adds the tools its scripts run.** A plugin may give `devDependencies` (protocol
+   `StandardResult.devDependencies`). smith adds each package the manifest lacks and keeps every one
+   it has, with its version. A package that gives the same commands counts as present
+   (`npm-run-all` for `npm-run-all2`).
+5. **Import paths work at runtime.** A project that keeps `compilerOptions.paths` has every
+   JavaScript-writing `tsc` command of its standard followed by `tsc-alias` on the same project file
+   and output folder. Its `watch` script runs `tsc-alias --watch` beside `tsc --watch`.
+6. **An app has a `dev` script.** A Node app's `start` runs the build with
+   `--enable-source-maps`, and `dev` runs the source with `node --watch --inspect
+   --conditions=source`. An Azure function app's `dev` builds once, then runs the compiler in watch
+   mode beside the Functions host (`run-p watch host`). The host's Node worker opens a debugger on
+   port 9229 with source maps. A trigger other than HTTP starts Azurite too.
+7. **A Jest-tested project keeps Jest's types.** A function app or a Vite app whose stack names
+   `jest` has `"jest"` in its tsconfig `types`, as a Node project already had, so its tests may use
+   Jest's globals.
+8. **The base targets what Node 24 runs.** `@monosmith/tsconfig` sets `target` and `lib` to
+   `es2025`, and the workspace's `tsconfig.browser.json` uses `es2025` with the DOM libraries. Code
+   that uses iterator helpers, `Set` methods or `Promise.withResolvers` needs no `lib` of its own.
