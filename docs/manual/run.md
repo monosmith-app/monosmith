@@ -86,7 +86,7 @@ Interactions:
 - `--no-cache` runs every task even when a cached result exists.
 - `--release` runs the release profile of each task that has one: `cargo ... --release`,
   `dotnet ... -c Release`, Android `assembleRelease`. Other tasks run as usual. Each profile
-  has its own cache entry, and `dist/<project dir>` holds the files of the last build
+  has its own cache entry, and the build folder (`dist/<project dir>`) holds the files of the last build
   ([the release profile](../reference/tasks-and-cache.md#the-release-profile)).
 - `--bail` stops starting tasks after the first failure.
 - `--parallel` is a task count, default the number of CPUs.

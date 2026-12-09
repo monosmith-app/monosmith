@@ -95,14 +95,16 @@ Interactions:
   apply only when `level` is `full`) and `options`, each with a `value` and a `label`; the default is the
   first. It reads no folder, so each default is the one smith suggests when it knows nothing about the
   workspace; the plan of `--level full --dry-run` shows what the workspace's own tooling suggests.
-- `--build smith` (the default) also moves every app (and VS Code extension) that compiles with
-  `tsc` to the workspace's one `dist/<project dir>`. A library or package keeps building in its
-  own folder ([ADR 0102](../architecture/decisions/0102-node-libraries-build-inside-their-own-folder.md)).
-  For an app, the `outDir` leaves its tsconfig, the `build` script
-  passes `--outDir`, and `main`, `types` and the `start` script follow. When the build task in
-  `smith.toml` declares the old folder as an output, the output follows too
-  (`outputs = ["../../dist/apps/api"]`). It is asked as its own group (nothing is deleted,
-  files are edited) and is skipped with `--build keep`.
+- `--build smith` (the default) also moves every VS Code extension that compiles with `tsc` to
+  the workspace's one `dist/<project dir>`, where its `.vsix` is packed. An app, a library and a
+  package keep building in their own folder
+  ([ADR 0102](../architecture/decisions/0102-node-libraries-build-inside-their-own-folder.md),
+  [ADR 0116](../architecture/decisions/0116-node-apps-build-inside-their-own-folder.md)). For an
+  extension, the `outDir` leaves its tsconfig, the `build` script passes `--outDir`, and `main`,
+  `types` and the `start` script follow. When the build task in `smith.toml` declares the old
+  folder as an output, the output follows too (`outputs = ["../../dist/apps/vscode-ext"]`). It
+  is asked as its own group (nothing is deleted, files are edited) and is skipped with
+  `--build keep`.
 - Convert checks the build outputs that Nx (`outputs`) or Turborepo (`outputs`) declare against
   what the build script writes, with the same reading as `smith doctor`: output flags
   (`--outDir`, `--outdir`, `--outfile`, `-o`), the `npm run` steps the script calls, and Vite's
@@ -127,12 +129,13 @@ Interactions:
   name, whose `main`, `types` or `exports` lead into the old folder, stays where it is, and the plan
   says why (a note of the review); so does a published package that needs a file outside the build
   folder.
-- Without `--level full`, convert keeps the build scripts as they are. A Node library or package
-  that builds into its own `dist/` stays there, which is where smith wants it
-  ([ADR 0102](../architecture/decisions/0102-node-libraries-build-inside-their-own-folder.md)).
-  An app that builds elsewhere than `dist/<project dir>` is reported by `smith doctor` (`web
-  compiles into dist/apps/web`), which offers the move per project, with a preview and a "leave
-  it as it is" answer; see [doctor](doctor.md#a-build-that-writes-outside-dist). `smith adopt`
+- Without `--level full`, convert keeps the build scripts as they are. A Node project (an app, a
+  library or a package) that builds into its own `dist/` stays there, which is where smith wants
+  it ([ADR 0102](../architecture/decisions/0102-node-libraries-build-inside-their-own-folder.md),
+  [ADR 0116](../architecture/decisions/0116-node-apps-build-inside-their-own-folder.md)). A
+  project that builds outside its folder is reported by `smith doctor` (`web builds inside its
+  own folder`), which offers the move per project, with a preview and a "leave it as it is"
+  answer; see [doctor](doctor.md#a-build-that-writes-outside-dist). `smith adopt`
   keeps scripts the same way.
 - `--allow-dirty` converts with uncommitted changes. It is refused with
   `--level full`, which needs a clean git tree so that git can undo everything.
@@ -191,10 +194,6 @@ smith convert --dry-run
 Conversion plan for Turborepo workspace "turbo-demo"
 
 Ready to convert: 2 projects (1 app, 1 package). Nothing blocks the conversion.
-
-2 things to check before you apply:
-  1. web build: the build writes to dist inside the package, and smith doctor fails a build that does not write to the workspace's dist/apps/web/: point the tool there (tsconfig outDir, --outdir) and update main, types and exports, then set outputs to match
-  2. ui build: the build writes to dist inside the package, and smith doctor fails a build that does not write to the workspace's dist/packages/ui/: point the tool there (tsconfig outDir, --outdir) and update main, types and exports, then set outputs to match
 
 Converted, nothing to do (9):
   - [default_stacks]: node = "node-jest": Node projects that record no stack, and new ones, get ESLint and Jest tasks; a script a project already has wins
@@ -281,7 +280,6 @@ smith: the conversion is blocked; see the report
 | `▲ lint every project` or `▲ fix what ESLint can, then lint every project` (a finding, not an error) | The lint found problems, or ESLint could not run. The conversion still finishes and keeps its changes; the table under the line names each project's problems fixed and left, or the first line of ESLint's error and the remedy. `smith run lint -p <project>` shows them. |
 | `▲ check the workspace with doctor` (a finding, not an error) | Doctor found something. The conversion still finishes and keeps its changes. Its last lines repeat each doctor failure with its remedy, then `→ check again: smith doctor`, and close with `▲ The conversion finished with findings`; the exit code is 2. |
 | `smith: the full conversion stopped: ... step 4 of 7 failed (smith run build): exited with code 1` | The install, a build or a test after the conversion failed (in the trial, `tsc` was not installed in the demo workspace). The report ends with `Everything above is in the working tree and was clean before, so git undoes it: git restore --staged --worktree . && git clean -fd`. Fix the cause, or undo and retry. |
-| `the build writes to dist inside the package ...` (a finding, not an error) | Run `smith doctor --fix`: it offers to move each project's build into `dist/<project dir>` (scripts, tsconfig, `main`, `types`, `exports`, and the `outputs` in `smith.toml`) and shows every changed line first. Or do it by hand. |
 
 ## Related
 

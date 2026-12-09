@@ -1,8 +1,9 @@
 # smith build
 
 `smith build` runs the `build` task: it compiles or bundles each selected project, after building
-the projects it imports. An app builds into the workspace's `dist/<project dir>` folder; a Node
-library or package into its own `dist` (ADR 0102). It is
+the projects it imports. A Node project (an app,
+a library or a package) builds into its own `dist` (ADR 0102, ADR 0116); a project of another
+language, and a VS Code extension, into the workspace's `dist/<project dir>`. It is
 [`smith run build`](run.md) with the task fixed.
 
 ## When to use it
@@ -64,8 +65,8 @@ and so is every log with `--verbose`. A result taken from the cache shows no log
 
 ## Files and environment
 
-Writes each project's declared outputs, normally `dist/<project dir>` (`smith doctor`
-checks that every build writes there), and the task cache. Environment variables are those
+Writes each project's declared outputs, normally `dist/<project dir>`, or `dist` inside a Node
+project (`smith doctor` checks that every build writes there), and the task cache. Environment variables are those
 of [`smith run`](run.md#files-and-environment).
 
 ## Examples

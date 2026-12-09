@@ -482,8 +482,8 @@ A native app that releases (`[projects.<name>.release]`) gets no
 cross-compiled assets from the release: on a push that released it, each
 native job builds the app for its own platform and attaches the archive to
 the app's GitHub Release (GitHub Actions; the job needs `GITHUB_TOKEN`). A
-Node app's archive is its build directory, `dist/<project dir>`, zipped and
-named by `asset_name`.
+Node app's archive is its build folder (the `dist` inside the app, the build
+task's output), zipped and named by `asset_name`.
 
 A native package is tagged by the release but not published there: on the
 push that released it, each native job stamps the version, publishes its own

@@ -190,7 +190,7 @@ adds between `smith:slot` markers survive regeneration.
 
 | Path | Holds |
 |---|---|
-| `dist/<project dir>/` | every app's build (a Node library or package builds into its own `dist/`, ADR 0102) |
+| `dist/<project dir>/` | the build of a project in another language, a VS Code extension's build, and the deploy folders of `smith func package` and `smith run prune`; every other Node project builds into its own `dist/` (ADR 0102, ADR 0116) |
 | `dist/drop/` | what `smith ci pack` keeps |
 | `dist/release/<app>/` | an app's release archives and the packages made from them |
 | `.smith/cache/v1/` | the local cache: `ac/`, `cas/`, `last/` |

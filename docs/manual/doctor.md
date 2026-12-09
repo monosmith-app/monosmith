@@ -111,21 +111,25 @@ lists every check with its remedy.
 
 ## A build that writes outside `dist/`
 
-smith builds an app (and a VS Code extension) into `dist/<project dir>` (`apps/web` into
-`dist/apps/web`), its deploy output. A Node library or package builds inside its own folder,
-`libs/models/dist`, so its `package.json` `main`, `types` and `exports` lead to files of the
-package for every tool ([ADR 0102](../architecture/decisions/0102-node-libraries-build-inside-their-own-folder.md)).
-A workspace that smith did not create keeps its own scripts, so `smith convert` and `smith adopt`
-preserve them. Doctor reports each project that builds elsewhere on its own line, with where it
-builds now and where it should: `web compiles into dist/apps/web` for an app, `models builds
-inside its own folder` for a library.
+Every Node project builds inside its own folder: a library, a package and an app (`apps/api/dist`,
+`libs/models/dist`). Its `package.json` `main`, `types` and `exports` lead to files of the package
+for every tool, and Node finds the project's `package.json` and `node_modules` from the build
+([ADR 0102](../architecture/decisions/0102-node-libraries-build-inside-their-own-folder.md),
+[ADR 0116](../architecture/decisions/0116-node-apps-build-inside-their-own-folder.md)). Only a
+VS Code extension builds into `dist/<project dir>`, because its `.vsix` is packed from there.
+The other languages build into `dist/<project dir>` (see below). A workspace that smith did not
+create keeps its own scripts, so `smith convert` and `smith adopt` preserve them. Doctor reports
+each project that builds elsewhere on its own line: `models builds inside its own folder` for a
+library or an app, `vscode-ext compiles into dist/apps/vscode-ext` for an extension.
 
-A library that builds outside its folder (`../../dist/libs/models`) is a failure: its `main` and
-`types` would have to leave the package, and tools read them through `node_modules/<name>`, where
-`../..` reaches another folder (a scoped name adds a level). Its fix moves the build back into
-`./dist`: the tsconfig `outDir` (or the script's flag), `main`, `types`, `exports` and the scripts
-that named the old folder, and an `outputs` override in `smith.toml` for the old folder. The rest of
-this section describes the move of an app.
+A Node project that builds outside its folder (`../../dist/apps/api`, an app built by an older
+smith) is a failure. Its `main` and `types` would have to leave the package, and tools read them
+through `node_modules/<name>`, where `../..` reaches another folder (a scoped name adds a level).
+From `dist/apps/api`, Node also never reaches `apps/api/node_modules`. The fix moves the build
+back into `./dist`: the tsconfig `outDir` (or the script's flag), `main`, `types`, `exports` and
+the scripts that named the old folder, and an `outputs` override in `smith.toml` for the old
+folder. `smith standardize` also gives an app the standard `tsconfig.build.json`. The rest of this
+section describes the move of a VS Code extension.
 
 For a Node project, doctor reads the build script (`--outDir`, `--outdir`, `--out-dir`,
 `--outfile`, `--declarationDir`) and the tsconfig the script names (else `tsconfig.build.json`,
@@ -150,9 +154,10 @@ choose "move", the review shows every changed line before anything is written:
 The old folder stays on disk, and ignore rules for it stay. Nothing is committed unless you pass
 `--commit` (or set `commit_operations = true`); a committed fix is undone with `smith undo`.
 
-An app that builds or runs from its own folder is a warning, not a failure: it works, but it does
-not follow the standard ([ADR 0113](../architecture/decisions/0113-an-app-that-builds-in-its-own-folder-is-a-warning-with-the-standard-layout-as-fix.md)).
-Doctor also reads the app's `package.json` `main`. A built file (`.js`, `.cjs`, `.mjs`) inside the
+A VS Code extension that builds or runs from its own folder is a warning, not a failure: it works,
+but its `.vsix` is packed from `dist/<project dir>`. An app gets no such warning: ADR 0116
+withdrew it ([ADR 0113](../architecture/decisions/0113-an-app-that-builds-in-its-own-folder-is-a-warning-with-the-standard-layout-as-fix.md)
+is superseded). Doctor also reads the extension's `package.json` `main`. A built file (`.js`, `.cjs`, `.mjs`) inside the
 project folder is reported, also when the `build` script names a tsconfig that writes under `dist/`,
 or when doctor cannot find the output folder.
 
@@ -160,7 +165,8 @@ Doctor refuses the move, and says why, when it cannot be made safe. The finding 
 reason and the manual steps, and doctor stays green. It is a failure only when something is broken
 now, for example a build task that caches a folder the build never writes.
 
-When smith cannot move an app's build in place, the fix gives the app the standard layout instead:
+When smith cannot move an extension's build in place, the fix gives the extension the standard
+layout instead:
 
 - each `tsconfig.<name>.json` that sets `outDir` is kept as `<file>.pre-smith` (`-2` and up when a
   copy is there)
@@ -172,7 +178,7 @@ When smith cannot move an app's build in place, the fix gives the app the standa
 - `tsconfig.json` keeps its own options (`paths`, `lib`, `types`)
 
 Options that only the replaced files had (an `exclude` of a test folder, emit options) are in the
-`.pre-smith` copy: merge back what the app needs. The answer "leave it as it is" ends at once with
+`.pre-smith` copy: merge back what the extension needs. The answer "leave it as it is" ends at once with
 "Left as it is.": no review, no question.
 
 - another project imports this one by name and its `main`, `types` or `exports` lead into the

@@ -50,7 +50,7 @@ Usage: `smith add <kind> <name> [flags]`
 | `--default-environment <default-environment>` | string |  prd, else the last | a web app: the environment the task build builds, which CI and releases use (default: prd, else the last) |
 | `--dry-run` | boolean | off | show the plan and change nothing |
 | `--env-files <env-files>` | string |  | a web app: commit the .env.<env> files (commit, default) or only an .env.example (example) |
-| `--environment-output <environment-output>` | string |  | a web app: where the builds go, workspace (dist/apps/<app>/<env>, default) or project (dist/<env> in the app) |
+| `--environment-output <environment-output>` | string |  | a web app: where the builds go, project (dist/<env> in the app, default) or workspace (dist/apps/<app>/<env>) |
 | `--environments <environments>` | string, repeatable |  | a web app: the environments it is built for, comma separated (lcl,dev,uat,prd), or none for one build; asked in a terminal, required without one |
 | `--fresh` | boolean | off | give the project the built-in default of its stack, without following the sibling projects |
 | `-l, --lang <lang>` | string | the stack's, or the workspace's only language | language: node, go, python, rust, dotnet, ruby, php, cpp, dart, jvm, bicep, lua, applescript, vba, swift, objc, bundle, recipe (default: the stack's, or the workspace's only language) (also --language) |
@@ -131,7 +131,7 @@ smith add app site --lang node --with html --environments none     # one build, 
 The names are lowercase words. smith writes `.env.<name>` for each, `vite.build.ts` with `build(mode)`, one
 build script per environment and the settings in `smith.toml`; the plan lists every file first. The
 other answers have flags too: `--default-environment` (the task `build`, default `prd`),
-`--environment-output workspace|project` (default `workspace`: `dist/apps/<app>/<name>`) and
+`--environment-output project|workspace` (default `project`: `dist/<name>` in the app) and
 `--env-files commit|example` (default `commit`). See [Environments](environments.md).
 
 ## In the terminal interface and in VS Code
