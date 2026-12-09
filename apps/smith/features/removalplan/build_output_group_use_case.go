@@ -81,7 +81,7 @@ func buildOutputGroup(v *legacyinventory.Tree) built {
 	if projects == 0 {
 		return out
 	}
-	reason := fmt.Sprintf("Build %s into the workspace's dist folder: smith passes the folder, so no tsconfig names one and main, types and start follow it", projectCount(projects))
+	reason := fmt.Sprintf("Build %s (VS Code extensions) into the workspace's dist folder, where each .vsix is packed: smith passes the folder, so no tsconfig names one and main, types and start follow it", projectCount(projects))
 	if config, ok := followOutputs(v.Read(smithconfig.FileName), moved); ok {
 		edits = append(edits, protocol.FileEdit{Path: smithconfig.FileName, Content: config})
 		reason += ", and so do the build outputs in " + smithconfig.FileName

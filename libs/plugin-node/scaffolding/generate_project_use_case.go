@@ -35,8 +35,9 @@ type templateData struct {
 	// project: "src/features/" for an app whose template set asks for the app
 	// zones, else "src/".
 	Slices string
-	// Build is the project's build directory relative to it
-	// (../../dist/apps/web): every build goes to the workspace's dist/.
+	// Build is the project's build directory relative to it: "dist" for every
+	// Node project (ADR 0102, ADR 0116), ../../dist/apps/<dir> for a VS Code
+	// extension.
 	Build string
 	// BuildLocal is true when the shape asks for the build in the project's own
 	// dist folder; Build is then "dist".
@@ -135,8 +136,9 @@ func GenerateFrom(workspaceRoot string, params protocol.GenerateParams, set Temp
 // newTemplateData is what the templates of a project read.
 func newTemplateData(workspaceRoot string, params protocol.GenerateParams, set TemplateSet) templateData {
 	data := templateData{Dir: params.Directory, Name: params.Name, Package: cmp.Or(params.PackageName, projectnaming.Name(params.Workspace, projectnaming.Npm, params.Name)), Stack: params.Stack, Build: protocol.BuildDirFromProject(params.Directory), Up: tsconfigchain.Up(params.Directory), TestSuffix: TestSuffix(workspaceRoot), Shape: params.Shape, Slots: set.Slots, Scripts: pairs(set.Scripts), Dependencies: pairs(set.Dependencies)}
-	// A library or package builds inside its own folder (ADR 0102); an app
-	// into the workspace's dist/<project dir> unless its shape says otherwise.
+	// Every Node project builds inside its own folder (ADR 0102, ADR 0116);
+	// a VS Code extension into the workspace's dist/<project dir> unless its
+	// shape says otherwise.
 	if params.Shape[discovery.ShapeBuildOutput] == discovery.ShapeOutputProject || !discovery.BuildsLikeApp(params.Kind, params.Stack == discovery.VSCodeExtensionStack) {
 		data.Build, data.BuildLocal = "dist", true
 	}
