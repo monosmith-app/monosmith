@@ -3,6 +3,7 @@ package settingssource
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -148,6 +149,24 @@ func ReadProject(root string, p settingsview.ProjectRef) settingsview.ProjectVie
 		s := viewSetting(st.Field, st.Value, st.Set)
 		s.Name = st.Key()
 		out.Settings = append(out.Settings, s)
+	}
+	// ReadProjectSettings loaded smith.toml without error just now.
+	cfg, _ := workspace.Load(root)
+	out.Settings = withProjectChoices(out.Settings, p, cfg, enabledLanguages(cfg))
+	return out
+}
+
+// enabledLanguages are the built-in language plugins smith.toml enables: all
+// of them when [plugins] enabled is empty.
+func enabledLanguages(cfg workspace.Config) []string {
+	if len(cfg.Plugins.Enabled) == 0 {
+		return pluginhost.BuiltinNames()
+	}
+	var out []string
+	for _, n := range pluginhost.BuiltinNames() {
+		if slices.Contains(cfg.Plugins.Enabled, n) {
+			out = append(out, n)
+		}
 	}
 	return out
 }

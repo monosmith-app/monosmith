@@ -111,7 +111,9 @@ type ProjectsLoaded struct {
 	Base string
 	// Root is the workspace's folder: the projects' roots are relative to it.
 	Root string
-	Err  error
+	// Stacks are the workspace's stacks, for the stack setting of a project.
+	Stacks []settingsview.StackChoice
+	Err    error
 }
 
 // WorkspaceSources open the workspace in dir for each view, as the CLI
@@ -300,7 +302,22 @@ func loadProjects(open func() (*session.Session, error)) ProjectsLoaded {
 		}
 		out = append(out, np)
 	}
-	return ProjectsLoaded{Projects: out, Branch: s.Git.CurrentBranch(), Base: base, Root: s.Root}
+	return ProjectsLoaded{Projects: out, Branch: s.Git.CurrentBranch(), Base: base, Root: s.Root, Stacks: stackChoices(s)}
+}
+
+// stackChoices are the session's stacks, as the stack setting offers them: a
+// stack with no description is described by its plugins.
+func stackChoices(s *session.Session) []settingsview.StackChoice {
+	var out []settingsview.StackChoice
+	for _, st := range s.Stacks.All() {
+		about := st.Description
+		if about == "" {
+			plugins := append(append([]string{}, st.Toolchain...), st.Choices...)
+			about = strings.Join(plugins, ", ")
+		}
+		out = append(out, settingsview.StackChoice{Name: st.Name, Language: st.Language, Description: about, Problem: st.Problem})
+	}
+	return out
 }
 
 // planTasks lists the task IDs a run command line will start, in dependency

@@ -63,6 +63,14 @@ with what it does and mark the default. `plugins.enabled` takes the names of
 the built-in language plugins only. A test fails when a setting with a fixed
 set of values has no description for a value.
 
+Three project settings take a value from a set that the workspace defines, so
+the schema cannot list it. The TUI shows them as a pick list too. `stack`
+offers the stacks of the project's language that `smith stacks` lists, each
+with its description, and says why a stack cannot be used. `registry` offers
+`none`, `github-release` and each `[registries]` entry with the places it
+publishes to. `language` offers the enabled language plugins. Until the
+project list loads, the TUI shows `stack` as a text box.
+
 ```toml
 schema = 1
 

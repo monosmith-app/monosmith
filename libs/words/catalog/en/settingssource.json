@@ -5,5 +5,9 @@
   "settingssource.untrust.none": "{name} was not trusted",
   "settingssource.untrust.done": "No longer trusting {name}",
   "settingssource.setting.set": "{path} = {value}",
-  "settingssource.setting.unset": "{path} removed: it has its default"
+  "settingssource.setting.unset": "{path} removed: it has its default",
+  "settingssource.choice.stack.unusable": "{description} Cannot be used now: {problem}",
+  "settingssource.choice.registry.none": "Not published: the release only tags it.",
+  "settingssource.choice.registry.github": "Packed and attached to its GitHub Release instead of published. Needs [release] github_releases = true.",
+  "settingssource.choice.registry.entry": "Published to the [registries] entry {name}: {where}"
 }

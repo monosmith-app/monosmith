@@ -134,6 +134,21 @@ type ProjectRef struct {
 	Name, Root string
 	// Language, Kind and Version are what its plugin reports.
 	Language, Kind, Version string
+	// Stacks are the workspace's stacks, as `smith stacks` lists them: the
+	// stack setting offers those of the project's language. Empty while the
+	// projects are not loaded; the stack is then typed.
+	Stacks []StackChoice
+}
+
+// StackChoice is a stack of the workspace that a project may record.
+type StackChoice struct {
+	// Name is what smith.toml records; Language is its language plugin.
+	Name, Language string
+	// Description says what the stack builds with.
+	Description string
+	// Problem says why the stack cannot be used with the loaded plugins;
+	// empty when it can.
+	Problem string
 }
 
 // ProjectView is what the Project section shows: the values the project's
