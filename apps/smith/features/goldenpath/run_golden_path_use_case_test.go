@@ -50,7 +50,7 @@ func withYes(args []string) []string {
 	}
 	changes := false
 	switch args[0] {
-	case "add", "upgrade", "derive", "undo", "convert":
+	case "new", "add", "upgrade", "derive", "undo", "convert", "standardize":
 		changes = true
 	case "adopt":
 		changes = slices.Contains(args, "--init")
