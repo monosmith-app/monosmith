@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/monosmith-app/monosmith/apps/smith/features/cipipeline"
@@ -115,7 +116,7 @@ func AddProject(s *session.Session, opts AddOptions) (result *protocol.GenerateR
 		language, st = s.Plugins.Get(selection.Stack.Language), selection.Stack
 		fmt.Fprintln(opts.Out, selection.Describe())
 		var undo func()
-		if undo, err = selection.Declare(s); err != nil {
+		if undo, err = selection.Declare(s, "smith add --with "+strings.Join(opts.With, ",")); err != nil {
 			return nil, err
 		}
 		// A project that could not be made leaves no stack in smith.toml.

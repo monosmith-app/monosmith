@@ -48,7 +48,7 @@ and say what to change by hand. Run it with
 				return fmt.Errorf("no project named %q (projects: %s).%s", args[0], strings.Join(s.Graph.Names(), ", "), nearmatch.Suggestion(args[0], s.Graph.Names()))
 			}
 			if p.Stack == "" {
-				return fmt.Errorf("%s records no stack, so smith does not know its choices. Name them with smith add --with in a new project, or set the stack in smith.toml", p.Name)
+				return fmt.Errorf("%s records no stack, so smith does not know its choices. Give it one with smith stack set %[1]s --with <choices>", p.Name)
 			}
 			st, err := s.Stacks.Get(p.Stack)
 			if err != nil {

@@ -32,7 +32,7 @@ func planSelection(s *session.Session, opts AddOptions) (*stackselect.Plan, erro
 		}
 		language = asked.Info.Plugin.Name
 	}
-	plan, err := stackselect.Settle(s, language, opts.With)
+	plan, err := stackselect.Settle(s, language, opts.With, false)
 	if err != nil {
 		return nil, err
 	}

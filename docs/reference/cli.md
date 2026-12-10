@@ -203,7 +203,7 @@ Usage: `smith add <kind> <name> [flags]`
 | `--default-environment <default-environment>` | a web app: the environment the task build builds, which CI and releases use (default: prd, else the last) |  prd, else the last |
 | `--dry-run` | show the plan and change nothing | off |
 | `--env-files <env-files>` | a web app: commit the .env.<env> files (commit, default) or only an .env.example (example) |  |
-| `--environment-output <environment-output>` | a web app: where the builds go, workspace (dist/apps/<app>/<env>, default) or project (dist/<env> in the app) |  |
+| `--environment-output <environment-output>` | a web app: where the builds go, project (dist/<env> in the app, default) or workspace (dist/apps/<app>/<env>) |  |
 | `--environments <environments>` | a web app: the environments it is built for, comma separated (lcl,dev,uat,prd), or none for one build; asked in a terminal, required without one (repeatable) |  |
 | `--fresh` | give the project the built-in default of its stack, without following the sibling projects | off |
 | `-l, --lang <lang>` | language: node, go, python, rust, dotnet, ruby, php, cpp, dart, jvm, bicep, lua, applescript, vba, swift, objc, bundle, recipe (default: the stack's, or the workspace's only language) (also --language) | the stack's, or the workspace's only language |
@@ -253,6 +253,23 @@ Usage: `smith swap <project> <axis> <choice> [flags]`
 | `-y, --yes` | do not ask for confirmation; without a terminal the change is made only with --yes | off |
 
 <!-- smith:end swap -->
+
+### smith stack
+
+[Manual page](../manual/stack.md)
+
+<!-- smith:begin stack -->
+Give a project the stack its choices make
+
+Usage: `smith stack <command>`
+
+| Subcommand | Meaning |
+|---|---|
+| `smith stack set` | Give an existing project the stack its choices make |
+
+No flags.
+
+<!-- smith:end stack -->
 
 ### smith environments
 

@@ -35,11 +35,16 @@ type Plan struct {
 // a new one named after them. It writes nothing.
 //
 // Parameters: s is the open session; language is the language plugin the
-// choices must be for, "" for any; with are the choices.
+// choices must be for, "" for any; with are the choices; existing is true for
+// a project that exists, whose files are written, so no choice has to write it.
 // Returns: the plan.
 // Errors: the choices cannot be solved, or no free name is found.
-func Settle(s *session.Session, language string, with []string) (*Plan, error) {
-	sel, err := choiceselect.SolveIn(s.Plugins.Offers(), language, with)
+func Settle(s *session.Session, language string, with []string, existing bool) (*Plan, error) {
+	solve := choiceselect.SolveIn
+	if existing {
+		solve = choiceselect.SolveForExistingIn
+	}
+	sel, err := solve(s.Plugins.Offers(), language, with)
 	if err != nil {
 		return nil, err
 	}
@@ -85,10 +90,11 @@ func (p *Plan) Describe() string {
 // and reloads the session from it. A reused stack needs no declaration, and
 // its undo does nothing.
 //
-// Parameters: s is the open session.
+// Parameters: s is the open session; origin is the command the comment above
+// the table names ("smith add --with react,vitest").
 // Returns: the function that puts smith.toml back when the step after fails.
 // Errors: smith.toml cannot be read or written, or does not load with the stack.
-func (p *Plan) Declare(s *session.Session) (func(), error) {
+func (p *Plan) Declare(s *session.Session, origin string) (func(), error) {
 	if p.Reuse {
 		return func() {}, nil
 	}
@@ -105,8 +111,8 @@ func (p *Plan) Declare(s *session.Session) (func(), error) {
 	for i, c := range p.Stack.Choices {
 		quoted[i] = configedit.Quote(c)
 	}
-	text += fmt.Sprintf("\n# Written by smith from smith add --with %s.\n[stacks.%s]\ndescription = %s\nlanguage = %s\nchoices = [%s]\n",
-		strings.Join(p.Given, ","), p.Stack.Name, configedit.Quote(p.Stack.Description), configedit.Quote(p.Stack.Language), strings.Join(quoted, ", "))
+	text += fmt.Sprintf("\n# Written by smith from %s.\n[stacks.%s]\ndescription = %s\nlanguage = %s\nchoices = [%s]\n",
+		origin, p.Stack.Name, configedit.Quote(p.Stack.Description), configedit.Quote(p.Stack.Language), strings.Join(quoted, ", "))
 	if p.Stack.Scaffold != "" && !slices.ContainsFunc(p.Selection.Choices, func(o choiceselect.Offer) bool { return o.Plays(protocol.RoleScaffold) }) {
 		// No choice writes the project: the stack keeps the scaffold it was given.
 		text += fmt.Sprintf("scaffold = %s\ntoolchain = [%s]\n", configedit.Quote(p.Stack.Scaffold), strings.Join(quotedAll(p.Stack.Toolchain), ", "))
