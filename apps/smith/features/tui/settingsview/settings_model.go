@@ -229,7 +229,7 @@ func (m Model) applied(msg Applied) (Model, Result) {
 	}
 	toggled := m.toggling
 	m.toggling = nil
-	return m, Result{Note: msg.Note, Toggled: toggled}
+	return m, Result{Note: msg.Note, Toggled: toggled, ProjectChanged: msg.FreshProject != nil}
 }
 
 func describeStyle(themeName, icons string) string {

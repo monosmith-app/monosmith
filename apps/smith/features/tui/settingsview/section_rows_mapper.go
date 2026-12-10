@@ -457,6 +457,9 @@ func (m Model) editorLines(th theme.Theme, w, h int) (lines []string, rowOf map[
 // the default, and what it does as the muted hint.
 func optionRow(o Option) (label, hint string) {
 	label = o.Value
+	if o.Label != "" {
+		label = o.Label
+	}
 	if o.Default {
 		label += words.Say("settingsview.setting.isdefault")
 	}

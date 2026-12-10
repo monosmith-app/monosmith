@@ -74,6 +74,9 @@ type Result struct {
 	// Note is a sentence for a toast; Failed makes it an error.
 	Note   string
 	Failed bool
+	// ProjectChanged is set when a change to the open project's settings went
+	// through: its stack may be another now, so the shell reads the projects again.
+	ProjectChanged bool
 	// Toggled is set when the change was a plugin switch that went through: the
 	// shell says it in the status line and offers to undo it.
 	Toggled *PluginToggle

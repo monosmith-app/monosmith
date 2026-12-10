@@ -118,3 +118,57 @@ func TestAProjectSettingTheValidatorsRefuseShowsTheirMessageInTheEditor(t *testi
 type errTest string
 
 func (e errTest) Error() string { return string(e) }
+
+func TestTheStackRowOpensAPickerOfTheStacksPartsAndSavesTheTickedChoices(t *testing.T) {
+	_, b := projectSample()
+	inner := b.LoadProject
+	b.LoadProject = func(p ProjectRef) ProjectView {
+		v := inner(p)
+		v.Settings = append(v.Settings, Setting{Path: "projects.web.stack", Name: "stack", Type: "string", Choices: []Option{{Value: "node-jest", Description: "TypeScript with ESLint and Jest"}}})
+		return v
+	}
+	var saved []string
+	b.SetStack = func(project string, choices []string) (string, error) {
+		saved = append([]string{project}, choices...)
+		return "web now has a stack", nil
+	}
+	m, cmd := New(b, nil).Open()
+	m, _ = settle(m, Result{Cmd: cmd})
+	ref := webRef
+	ref.Stack = "node-jest"
+	ref.Stacks = []StackChoice{{Name: "node-jest", Language: "node", Choices: []string{"eslint", "jest"}}}
+	ref.Offers = []ChoiceOffer{
+		{Name: "vitest", Axis: "test", Language: "node", Description: "test with Vitest"},
+		{Name: "jest", Axis: "test", Language: "node", Description: "test with Jest"},
+		{Name: "eslint", Axis: "lint", Language: "node", Description: "lint with ESLint"},
+		{Name: "pytest", Axis: "test", Language: "python"},
+	}
+	m, cmd = m.OpenProject(ref)
+	m, _ = settle(m, Result{Cmd: cmd})
+
+	m, _ = press(m, "down", "down", "down", "down", "enter") // the stack row
+	if out := text(m, 110, 30); !strings.Contains(out, "node-jest") || !strings.Contains(out, "Choose the parts") {
+		t.Fatalf("the stack chooser offers the stacks and the parts:\n%s", out)
+	}
+	m, _ = press(m, "down", "enter")
+	out := text(m, 110, 30)
+	for _, want := range []string{"lint: eslint", "test: jest", "test: vitest", "test with Vitest"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("the parts picker lacks %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "pytest") {
+		t.Fatalf("the parts picker offers only the project's language:\n%s", out)
+	}
+	m, results := press(m, "down", " ", "down", " ", "enter") // untick jest, tick vitest
+	if strings.Join(saved, " ") != "web eslint vitest" {
+		t.Fatalf("saved %v, want the project and the ticked choices", saved)
+	}
+	said := false
+	for _, r := range results {
+		said = said || strings.Contains(r.Note, "web now has a stack")
+	}
+	if !said || m.ed != nil {
+		t.Fatalf("the picker closes and says what changed: %+v", results)
+	}
+}

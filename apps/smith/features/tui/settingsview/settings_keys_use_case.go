@@ -195,7 +195,7 @@ func (m Model) editSetting(st Setting) (Model, Result) {
 	case st.Type == "array" && len(st.Choices) > 0:
 		m.ed = newPicker(st)
 	case st.Type == "string" && len(st.Choices) > 0:
-		m.ed = newChooser(st)
+		m.ed = newChooser(m.withStackParts(st))
 	default:
 		m.ed = newTextEditor(st)
 	}
@@ -329,6 +329,14 @@ func (m Model) setSetting(path string, values []string) tea.Cmd {
 		return unavailable()
 	}
 	return m.run(func() (string, error) { return m.b.SetSetting(path, values) })
+}
+
+// setStack gives a project the stack its choices make, in the background.
+func (m Model) setStack(project string, choices []string) tea.Cmd {
+	if m.b.SetStack == nil {
+		return unavailable()
+	}
+	return m.run(func() (string, error) { return m.b.SetStack(project, choices) })
 }
 
 func (m Model) unsetSetting(path string) tea.Cmd {

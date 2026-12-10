@@ -106,6 +106,8 @@ type Setting struct {
 type Option struct {
 	// Value is the word written in smith.toml; Description says what it does.
 	Value, Description string
+	// Label is what the row shows in the place of Value; empty shows Value.
+	Label string
 	// Default is true for the value the setting takes when it is not set.
 	Default bool
 }
@@ -138,6 +140,12 @@ type ProjectRef struct {
 	// stack setting offers those of the project's language. Empty while the
 	// projects are not loaded; the stack is then typed.
 	Stacks []StackChoice
+	// Stack is the stack the project records now, "" for none.
+	Stack string
+	// Offers are the choices the loaded plugins offer (smith choices): the
+	// stack setting lets the person pick the parts of a stack from those of
+	// the project's language.
+	Offers []ChoiceOffer
 }
 
 // StackChoice is a stack of the workspace that a project may record.
@@ -149,6 +157,21 @@ type StackChoice struct {
 	// Problem says why the stack cannot be used with the loaded plugins;
 	// empty when it can.
 	Problem string
+	// Choices are the choices the stack is made of, as smith swap reads them.
+	Choices []string
+}
+
+// ChoiceOffer is one choice a plugin offers: one answer on an axis, such as
+// jest on the test axis.
+type ChoiceOffer struct {
+	// Name is the choice in a selection; Axis the question it answers.
+	Name, Axis string
+	// Title is the name shown to a person; empty shows Name.
+	Title string
+	// Description says what the choice gives a project.
+	Description string
+	// Language is the language plugin the choice is for.
+	Language string
 }
 
 // ProjectView is what the Project section shows: the values the project's

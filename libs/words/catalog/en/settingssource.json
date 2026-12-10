@@ -9,5 +9,7 @@
   "settingssource.choice.stack.unusable": "{description} Cannot be used now: {problem}",
   "settingssource.choice.registry.none": "Not published: the release only tags it.",
   "settingssource.choice.registry.github": "Packed and attached to its GitHub Release instead of published. Needs [release] github_releases = true.",
-  "settingssource.choice.registry.entry": "Published to the [registries] entry {name}: {where}"
+  "settingssource.choice.registry.entry": "Published to the [registries] entry {name}: {where}",
+  "settingssource.stack.set": "{project} now has the stack {stack}. Run smith standardize {project} to give it the stack's scripts and config files.",
+  "settingssource.stack.same": "{project} has the stack {stack} already: nothing changed."
 }

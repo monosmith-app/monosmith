@@ -20,6 +20,7 @@ import (
 	"github.com/monosmith-app/monosmith/apps/smith/features/release"
 	"github.com/monosmith-app/monosmith/apps/smith/features/remotesync"
 	"github.com/monosmith-app/monosmith/apps/smith/features/session"
+	"github.com/monosmith-app/monosmith/apps/smith/features/swapchoice"
 	"github.com/monosmith-app/monosmith/apps/smith/features/taskgraph"
 	"github.com/monosmith-app/monosmith/apps/smith/features/tui/commands"
 	"github.com/monosmith-app/monosmith/apps/smith/features/tui/depsview"
@@ -113,6 +114,8 @@ type ProjectsLoaded struct {
 	Root string
 	// Stacks are the workspace's stacks, for the stack setting of a project.
 	Stacks []settingsview.StackChoice
+	// Offers are the choices the loaded plugins offer, for the parts of a stack.
+	Offers []settingsview.ChoiceOffer
 	Err    error
 }
 
@@ -302,20 +305,21 @@ func loadProjects(open func() (*session.Session, error)) ProjectsLoaded {
 		}
 		out = append(out, np)
 	}
-	return ProjectsLoaded{Projects: out, Branch: s.Git.CurrentBranch(), Base: base, Root: s.Root, Stacks: stackChoices(s)}
+	return ProjectsLoaded{Projects: out, Branch: s.Git.CurrentBranch(), Base: base, Root: s.Root, Stacks: stackChoices(s), Offers: choiceOffers(s)}
 }
 
 // stackChoices are the session's stacks, as the stack setting offers them: a
 // stack with no description is described by its plugins.
 func stackChoices(s *session.Session) []settingsview.StackChoice {
 	var out []settingsview.StackChoice
+	offers := s.Plugins.Offers()
 	for _, st := range s.Stacks.All() {
 		about := st.Description
 		if about == "" {
 			plugins := append(append([]string{}, st.Toolchain...), st.Choices...)
 			about = strings.Join(plugins, ", ")
 		}
-		out = append(out, settingsview.StackChoice{Name: st.Name, Language: st.Language, Description: about, Problem: st.Problem})
+		out = append(out, settingsview.StackChoice{Name: st.Name, Language: st.Language, Description: about, Problem: st.Problem, Choices: swapchoice.ChoicesOf(offers, st.Stack)})
 	}
 	return out
 }
@@ -380,4 +384,14 @@ func withEventStream(argv []string) []string {
 		}
 	}
 	return append(append([]string(nil), argv...), "--json-events")
+}
+
+// choiceOffers are the choices the session's plugins offer, as the stack
+// setting lets the person pick the parts of a stack.
+func choiceOffers(s *session.Session) []settingsview.ChoiceOffer {
+	var out []settingsview.ChoiceOffer
+	for _, o := range s.Plugins.Offers() {
+		out = append(out, settingsview.ChoiceOffer{Name: o.Name, Axis: o.Axis, Title: o.Title, Description: o.Description, Language: o.Language})
+	}
+	return out
 }
