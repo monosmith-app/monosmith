@@ -108,7 +108,8 @@ func buildSmith(t *testing.T, dir string) string {
 		bin += ".exe"
 	}
 	wd, _ := os.Getwd()
-	run(t, filepath.Dir(wd), "go", "build", "-ldflags", "-X main.version=0.0.0-e2e", "-o", bin, ".")
+	// The suite is in features/goldenpath; smith's main package is two folders up.
+	run(t, filepath.Dir(filepath.Dir(wd)), "go", "build", "-ldflags", "-X main.version=0.0.0-e2e", "-o", bin, ".")
 	return bin
 }
 
