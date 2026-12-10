@@ -112,10 +112,10 @@ func AddProject(s *session.Session, opts AddOptions) (result *protocol.GenerateR
 			}
 		}()
 	} else if selection != nil {
-		language, st = s.Plugins.Get(selection.stack.Language), selection.stack
-		fmt.Fprintln(opts.Out, selection.describe())
+		language, st = s.Plugins.Get(selection.Stack.Language), selection.Stack
+		fmt.Fprintln(opts.Out, selection.Describe())
 		var undo func()
-		if undo, err = selection.declare(s); err != nil {
+		if undo, err = selection.Declare(s); err != nil {
 			return nil, err
 		}
 		// A project that could not be made leaves no stack in smith.toml.
