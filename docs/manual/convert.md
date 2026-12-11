@@ -47,6 +47,7 @@ Usage: `smith convert [flags]`
 | `--build <build>` | `smith` or `keep` | `smith` | full level: build with smith's stack build (smith) or keep the current build setup (keep) |
 | `--ci <ci>` | `smith` or `keep` | `smith` | full level: the pipeline smith generates (smith) or keep the current one (keep) |
 | `--commit` | boolean | off | commit the conversion as one operation when it is done, so smith undo can revert it (nothing is committed without it) |
+| `--config <config>` | string |  | full level: give each project the stack its files show and smith's standard configuration, the old files kept as <file>.pre-smith (smith), or keep the configuration (keep) |
 | `--dry-run` | boolean | off | report the plan without changing anything |
 | `--json` | boolean | off | print the plan as JSON (with --questions, the questions) |
 | `--level <level>` | `conservative` or `full` | `conservative` | how far to go: conservative (keep what works, list the rest) or full (make smith the only tool, deleting the old tooling after asking) |
@@ -84,14 +85,14 @@ Interactions:
   files it touched are put back and the message says so.
 - Nothing is committed unless `--commit` is given: the conversion is then one commit
   (`chore: convert to smith`) that `smith undo` reverts.
-- `--lint`, `--test`, `--build` and `--ci` are the choices behind `--level full`. In a
+- `--lint`, `--test`, `--build`, `--ci` and `--config` are the choices behind `--level full`. In a
   terminal the ones you do not give are asked; elsewhere the plan is printed with
-  the default for each (`lint: keep   tests: keep   build: smith   CI: smith`) and the
+  the default for each (`lint: keep   tests: keep   build: smith   CI: smith   configuration: smith`) and the
   output ends with the exact command that applies them. Giving any of them with
   the conservative level is an error (`--lint only apply with --level full, ...`).
 - `smith convert --questions --json` prints the questions convert asks and changes nothing, so an editor
   draws the same choices without a list of its own. It has the shape of `smith new --questions --json`:
-  for each question its `key`, `prompt`, `default`, the `flag` that answers it, `when` (the four choices
+  for each question its `key`, `prompt`, `default`, the `flag` that answers it, `when` (the five choices
   apply only when `level` is `full`) and `options`, each with a `value` and a `label`; the default is the
   first. It reads no folder, so each default is the one smith suggests when it knows nothing about the
   workspace; the plan of `--level full --dry-run` shows what the workspace's own tooling suggests.
@@ -140,9 +141,17 @@ Interactions:
 - `--yes` applies without asking. Without a terminal and without `--yes` convert refuses. In a
   terminal it lists the files it deletes and says when a pnpm or yarn workspace switches to npm,
   then offers: apply, show the report and stop, or cancel.
-- `--project-config` is deprecated and has no effect: convert keeps the projects' configuration.
-  Run [`smith standardize`](standardize.md) to bring it to smith's standard
-  ([ADR 0115](../architecture/decisions/0115-smith-standardize-applies-the-stacks-scaffold-as-an-opinionated-standard.md)).
+- `--config smith` (the default of `--level full`) gives each project the stack its files show and
+  applies smith's standard configuration, after the removals and before the install and the checks
+  ([ADR 0117](../architecture/decisions/0117-a-full-conversion-applies-the-standard-configuration.md)).
+  A `host.json` makes an Azure Functions app; `react`, `vue` or `svelte` a web app; anything else
+  is plain Node. The `tsconfig.json`, the lint and test configuration and the `scripts` of
+  `package.json` become the ones `smith add` writes, and the root `tsconfig.base.json` becomes a
+  new workspace's. Every file replaced is kept beside it as `<file>.pre-smith`: compare it with the
+  new file and take back what you need. A project that is not TypeScript, or is CommonJS (no
+  `"type": "module"`), is named and keeps its configuration. A wrong stack is corrected with
+  [`smith stack set`](stack-set.md). `--config keep` leaves every project's configuration as it is.
+- `--project-config` is deprecated and has no effect: use `--config smith` or `--config keep`.
 - `--skip-install` skips the `npm install` afterwards. `--skip-verify` (full level)
   installs but does not build, test, lint and run `smith doctor` afterwards.
 - `--json` prints the plan: `root`, `source`, `projects`, `findings` (each with a
@@ -250,7 +259,7 @@ Nothing of the old tooling is left to remove.
           $ smith doctor
 
 Nothing changed (dry run). To apply, with these choices:
-  → smith convert --level full --lint keep --test keep --build smith --ci smith --yes
+  → smith convert --level full --lint keep --test keep --build smith --ci smith --config smith --yes
 ```
 
 Strict mode on the same workspace, when something needs manual work, stops after the

@@ -104,6 +104,10 @@ func Collect(root string, projects []protocol.Project, res protocol.StandardResu
 		if !asked || !covered[f.Project] {
 			continue
 		}
+		if f.Mode == protocol.StandardFile && standard[f.Path] {
+			// Two plugins give the same workspace file (tsconfig.browser.json): once is enough.
+			continue
+		}
 		standard[f.Path] = true
 		if owned[f.Path] {
 			a.Owned = append(a.Owned, f.Path)

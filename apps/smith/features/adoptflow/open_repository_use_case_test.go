@@ -137,7 +137,7 @@ func TestThePlanOfTheFullLevelIsMadeOnAScratchCopyAndLeavesTheRepositoryAlone(t 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if def.Level != convertchoices.LevelFull || def.Test != convertchoices.Jest || len(questions) != 4 {
+	if def.Level != convertchoices.LevelFull || def.Test != convertchoices.Jest || def.Config != convertchoices.Smith || len(questions) != 5 {
 		t.Fatalf("defaults %+v with %d questions", def, len(questions))
 	}
 	preview, err := s.PlanFull(def, true)

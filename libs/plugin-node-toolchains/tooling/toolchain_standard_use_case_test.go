@@ -1,6 +1,9 @@
 package tooling
 
 import (
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
@@ -8,7 +11,11 @@ import (
 
 func TestStandardGivesTheSetupsConfigScriptsAndFields(t *testing.T) {
 	var asked protocol.GenerateParams
-	c := &Toolchain{Name: "jest", Setup: func(_ string, gp protocol.GenerateParams) Setup {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "jest.preset.js"), []byte("// the team's own\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c := &Toolchain{Name: "jest", root: root, Setup: func(_ string, gp protocol.GenerateParams) Setup {
 		asked = gp
 		return Setup{
 			RootFiles: map[string]string{"jest.preset.js": "module.exports = {}\n"},
@@ -42,7 +49,7 @@ func TestStandardGivesTheSetupsConfigScriptsAndFields(t *testing.T) {
 		files = append(files, f.Path)
 	}
 	if len(files) != 2 || files[0] != "libs/core/jest.config.cts" || files[1] != "libs/core/tsconfig.spec.json" {
-		t.Errorf("only the config files in the project's folder, no sources or root files: %v", files)
+		t.Errorf("only the config files in the project's folder, no sources and no root file the workspace has: %v", files)
 	}
 	if res.Files[1].Format != "json" || res.Files[0].Format != "" {
 		t.Errorf("a JSON config is compared as JSON: %+v", res.Files)
@@ -60,5 +67,21 @@ func TestStandardOfASetupWithNothingIsEmpty(t *testing.T) {
 	res, err := c.Standard(protocol.StandardParams{Projects: []protocol.Project{{Name: "web", Root: "apps/web"}}})
 	if err != nil || len(res.Files) != 0 || len(res.Scripts) != 0 {
 		t.Fatalf("no setup, no standard: %+v %v", res, err)
+	}
+}
+
+func TestStandardGivesARootFileTheWorkspaceLacks(t *testing.T) {
+	c := &Toolchain{Name: "eslint", root: t.TempDir(), Setup: func(_ string, gp protocol.GenerateParams) Setup {
+		return Setup{RootFiles: map[string]string{"eslint.config.mjs": strings.Join(gp.Choices, "+") + "\n", "tsconfig.base.json": "{}\n"}}
+	}}
+	res, err := c.Standard(protocol.StandardParams{
+		Projects: []protocol.Project{{Name: "api", Root: "apps/api"}, {Name: "web", Root: "apps/web"}},
+		Choices:  map[string][]string{"api": {"eslint"}, "web": {"eslint", "react"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Files) != 1 || res.Files[0].Path != "eslint.config.mjs" || res.Files[0].Project != "" || res.Files[0].Content != "eslint+react\n" {
+		t.Fatalf("the root file is given once, for the choices of every project, and the base is the node plugin's: %+v", res.Files)
 	}
 }

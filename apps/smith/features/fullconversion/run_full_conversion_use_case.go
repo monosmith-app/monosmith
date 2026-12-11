@@ -36,6 +36,11 @@ type RunOptions struct {
 	Smith string
 	// Files lists the workspace's files as they are now.
 	Files func() ([]string, error)
+	// Standard, when set, brings the projects' configuration to smith's
+	// standard after the removals and before the install and the checks, so
+	// the install gets the packages the standard adds and the checks run on
+	// the configuration that stays.
+	Standard func() error
 }
 
 // RunResult is what the run did.
@@ -85,6 +90,12 @@ func Run(ctx context.Context, o RunOptions) (RunResult, error) {
 	}
 	for _, n := range last.Notes {
 		fmt.Fprintf(o.Out, "! %s\n", n)
+	}
+	if o.Standard != nil {
+		fmt.Fprintln(o.Out)
+		if err := o.Standard(); err != nil {
+			return res, fmt.Errorf("smith's standard configuration could not be applied: %w", err)
+		}
 	}
 	if o.SkipFinish {
 		fmt.Fprintln(o.Out)

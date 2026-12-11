@@ -41,6 +41,11 @@ type Session struct {
 	// lint is the lint choice of the last plan or conversion: smith's lint
 	// makes the closing checks fix what ESLint can first.
 	lint string
+	// standard is the test runner of a full conversion that chose smith's
+	// configuration and has not applied it yet (ApplyChecks does, once);
+	// applyStandard says that there is one to apply.
+	standard      string
+	applyStandard bool
 }
 
 // Open reads the repository at dir and says what it is. It changes nothing;

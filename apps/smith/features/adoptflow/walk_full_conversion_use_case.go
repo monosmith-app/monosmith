@@ -16,6 +16,7 @@ import (
 	"github.com/monosmith-app/monosmith/apps/smith/features/agentfiles"
 	"github.com/monosmith-app/monosmith/apps/smith/features/convert"
 	"github.com/monosmith-app/monosmith/apps/smith/features/convertchoices"
+	"github.com/monosmith-app/monosmith/apps/smith/features/convertstandard"
 	"github.com/monosmith-app/monosmith/apps/smith/features/doctorfix"
 	"github.com/monosmith-app/monosmith/apps/smith/features/fullconversion"
 	"github.com/monosmith-app/monosmith/apps/smith/features/legacyinventory"
@@ -97,6 +98,7 @@ func (s *Session) Convert(_ context.Context, c convertchoices.Choices, out io.Wr
 		return "", ErrNotConvertible
 	}
 	s.lint = c.Lint
+	s.applyStandard, s.standard = c.Level == convertchoices.LevelFull && c.Config == convertchoices.Smith, c.Test
 	fmt.Fprintln(out, "… "+ConvertStepName)
 	log := io.Discard
 	return s.analysis.Convert(c.Level == convertchoices.LevelFull && c.CI == convertchoices.Keep, log)
@@ -150,12 +152,21 @@ func (s *Session) ApplyFix(ctx context.Context, fix protocol.Fix, out io.Writer)
 }
 
 // ApplyChecks is ApplyFix for the checks that close a conversion: an advisory
-// step that fails does not stop it and comes back as a finding.
+// step that fails does not stop it and comes back as a finding. A full
+// conversion that chose smith's configuration gets it first, once: each
+// project's stack and the standard files, so the install and the checks run
+// on the configuration that stays.
 //
 // Parameters: ctx stops the steps; fix is the resolved fix; out gets the
 // progress. Returns the findings, in the order they ran, and a
 // *doctorfix.StepError for a step that stopped the fix.
 func (s *Session) ApplyChecks(ctx context.Context, fix protocol.Fix, out io.Writer) ([]doctorfix.Finding, error) {
+	if s.applyStandard {
+		if err := convertstandard.Apply(s.Root, s.Version, s.standard, out); err != nil {
+			return nil, fmt.Errorf("smith's standard configuration could not be applied: %w", err)
+		}
+		s.applyStandard = false
+	}
 	return doctorfix.ApplyWithFindings(ctx, s.Root, fix, out)
 }
 

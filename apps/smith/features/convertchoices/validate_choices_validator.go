@@ -23,6 +23,7 @@ func Validate(c Choices, g Given) error {
 		{"--test", c.Test, g.Test, []string{Jest, Vitest, Keep}},
 		{"--build", c.Build, g.Build, []string{Smith, Keep}},
 		{"--ci", c.CI, g.CI, []string{Smith, Keep}},
+		{"--config", c.Config, g.Config, []string{Smith, Keep}},
 	} {
 		if !check.given {
 			continue
@@ -43,7 +44,7 @@ func flagsGiven(g Given) string {
 	for _, f := range []struct {
 		name string
 		on   bool
-	}{{"--lint", g.Lint}, {"--test", g.Test}, {"--build", g.Build}, {"--ci", g.CI}} {
+	}{{"--lint", g.Lint}, {"--test", g.Test}, {"--build", g.Build}, {"--ci", g.CI}, {"--config", g.Config}} {
 		if f.on {
 			names = append(names, f.name)
 		}
