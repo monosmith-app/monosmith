@@ -43,6 +43,22 @@ func SolveForExisting(offers []Offer, names []string) (Selection, error) {
 	return solve(offers, names, true)
 }
 
+// SolveForExistingIn is SolveForExisting for a language, scoped as SolveIn
+// scopes: what smith stack set checks the stack it gives a project with.
+//
+// Parameters: offers are the loaded plugins' choices; language is the
+// project's language plugin, "" for any; names are the choices.
+// Returns: the solved selection.
+// Errors: a name is unknown or offered by several languages, or the choices
+// break a rule (one per axis, requires, conflicts).
+func SolveForExistingIn(offers []Offer, language string, names []string) (Selection, error) {
+	scoped, err := scopeToLanguage(offers, language, names)
+	if err != nil {
+		return Selection{}, err
+	}
+	return solve(scoped, names, true)
+}
+
 func solve(offers []Offer, names []string, existing bool) (Selection, error) {
 	index, err := Index(offers)
 	if err != nil {

@@ -106,7 +106,7 @@ func (s *Shell) handle(msg tea.Msg) tea.Cmd {
 				selected, s.justAdded = s.justAdded, ""
 			}
 			s.list = projectlist.New(everythingIsNotNews(msg.Projects)).SelectProject(selected).WithFilter(s.list.Filter())
-			s.branch, s.base, s.wsRoot = msg.Branch, msg.Base, msg.Root
+			s.branch, s.base, s.wsRoot, s.stacks, s.stackOffers = msg.Branch, msg.Base, msg.Root, msg.Stacks, msg.Offers
 			s.refreshProjectForms()
 		}
 	case doctorview.Result:

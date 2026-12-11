@@ -1,6 +1,7 @@
 package settingsview
 
 import (
+	"cmp"
 	"fmt"
 
 	"github.com/monosmith-app/monosmith/apps/smith/features/tui/commands"
@@ -59,6 +60,9 @@ type editor struct {
 	trusted bool
 	// recipe is what the workspace's recipe fixes, for editRecipeName.
 	recipe WorkspaceRecipe
+	// stackOf is the project whose stack a picker of choices (editMulti)
+	// builds; empty for any other picker.
+	stackOf string
 	// err is why the last save was refused.
 	err string
 }
@@ -129,6 +133,67 @@ func newPicker(st Setting) *editor {
 			e.marked[i] = o.Default
 		}
 	}
+	return e
+}
+
+// stackPartsValue is the value of the stack option that opens the picker of
+// the stack's parts. No stack can have the name: it holds a NUL.
+const stackPartsValue = "\x00parts"
+
+// projectOffers are the choices of the open project's language, by axis and
+// then by name.
+func (m Model) projectOffers() []ChoiceOffer {
+	if m.project == nil {
+		return nil
+	}
+	var out []ChoiceOffer
+	for _, o := range m.project.Offers {
+		if o.Language == m.project.Language {
+			out = append(out, o)
+		}
+	}
+	slices.SortFunc(out, func(a, b ChoiceOffer) int {
+		return cmp.Or(cmp.Compare(a.Axis, b.Axis), cmp.Compare(a.Name, b.Name))
+	})
+	return out
+}
+
+// withStackParts adds to the stack setting of a project the option that opens
+// the picker of the stack's parts, when the project's language has choices.
+func (m Model) withStackParts(st Setting) Setting {
+	if st.Name != "stack" || len(m.projectOffers()) == 0 {
+		return st
+	}
+	st.Choices = append(slices.Clone(st.Choices), Option{
+		Value: stackPartsValue, Label: words.Say("settingsview.stack.parts"), Description: words.Say("settingsview.stack.parts.about"),
+	})
+	return st
+}
+
+// newStackParts is the picker of the parts of a project's stack: every choice
+// of its language, one row each with its axis and what it gives, the choices
+// of the stack it records now ticked. Enter gives the project the stack the
+// ticked choices make.
+func (m Model) newStackParts(st Setting) *editor {
+	now := map[string]bool{}
+	for _, s := range m.project.Stacks {
+		if s.Name == m.project.Stack {
+			for _, c := range s.Choices {
+				now[c] = true
+			}
+		}
+	}
+	parts := Setting{Path: st.Path, Name: st.Name, Type: "array", Explanation: words.Say("settingsview.stack.parts.explain"), Set: true}
+	for _, o := range m.projectOffers() {
+		title := cmp.Or(o.Title, o.Name)
+		parts.Choices = append(parts.Choices, Option{Value: o.Name, Label: o.Axis + ": " + title, Description: o.Description})
+		if now[o.Name] {
+			parts.Current = append(parts.Current, o.Name)
+		}
+	}
+	e := newPicker(parts)
+	e.title = words.Say("settingsview.stack.parts.title", "project", m.project.Name)
+	e.stackOf = m.project.Name
 	return e
 }
 
@@ -349,6 +414,10 @@ func (m Model) editorKey(msg tea.KeyMsg) (Model, Result) {
 		case commands.NavConfirm:
 			e.err = ""
 			m.ed = &e
+			if e.choices[e.at] == stackPartsValue {
+				m.ed = m.newStackParts(e.setting)
+				return m, Result{}
+			}
 			if e.choices[e.at] == "" {
 				// Not decided: the switch is left unset, which writes only when a value is there.
 				if !e.setting.Set {
@@ -375,6 +444,10 @@ func (m Model) editorKey(msg tea.KeyMsg) (Model, Result) {
 			case "enter":
 				e.err = ""
 				m.ed = &e
+				if e.stackOf != "" {
+					m = m.begin(words.Say("settingsview.busy.stack", "project", e.stackOf), false)
+					return m, Result{Cmd: m.setStack(e.stackOf, e.values())}
+				}
 				m = m.begin(words.Say("settingsview.busy.saving", "path", e.setting.Path), false)
 				return m, Result{Cmd: m.setSetting(e.setting.Path, e.values())}
 			}

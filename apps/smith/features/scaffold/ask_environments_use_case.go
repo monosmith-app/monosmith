@@ -42,7 +42,7 @@ func scaffoldPlugin(s *session.Session, opts AddOptions) string {
 		if err != nil || plan == nil {
 			return ""
 		}
-		return plan.stack.Scaffold
+		return plan.Stack.Scaffold
 	}
 	if opts.Recipe != nil && len(opts.Recipe.Answers) > 0 || opts.Stack == "" && s.Config.Workspace.Recipe != "" {
 		return ""

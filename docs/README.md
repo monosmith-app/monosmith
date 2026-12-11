@@ -60,6 +60,7 @@ New here? Read [Getting started](getting-started/README.md). Stuck on a word? Se
 | install the programs a workspace needs | [`smith tools`](manual/tools.md), [`smith tools install`](manual/tools-install.md) |
 | build a web app once per environment (lcl, dev, uat, prd), each with its own .env file | [`smith environments`](manual/environments.md) |
 | change one decision of a project (its test runner, its linter), or try a change first | [`smith swap`](manual/swap.md), [`smith try`](manual/try.md) |
+| give an existing project the stack its choices make (a Functions app that records the wrong stack) | [`smith stack set`](manual/stack-set.md) |
 | see where the workspace differs from smith's defaults | [`smith divergences`](manual/divergences.md), [`smith copies`](manual/copies.md) |
 | revert the last `smith add`, `remove`, `upgrade`, `derive` or `sync` | [`smith undo`](manual/undo.md) |
 | commit a change you did not commit while it ran, as one undoable commit | [`smith commit`](manual/commit.md) |

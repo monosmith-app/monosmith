@@ -250,7 +250,7 @@ func (s *Shell) syncProjectSettings() tea.Cmd {
 		return nil
 	}
 	var cmd tea.Cmd
-	s.settings, cmd = s.settings.OpenProject(settingsview.ProjectRef{Name: p.Name, Root: p.Root, Language: p.Language, Kind: p.Kind, Version: p.Version})
+	s.settings, cmd = s.settings.OpenProject(settingsview.ProjectRef{Name: p.Name, Root: p.Root, Language: p.Language, Kind: p.Kind, Version: p.Version, Stacks: s.stacks, Stack: p.Stack, Offers: s.stackOffers})
 	return cmd
 }
 

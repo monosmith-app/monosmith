@@ -147,6 +147,11 @@ func (s *Shell) settingsResult(res settingsview.Result) tea.Cmd {
 	if res.Form != "" {
 		return s.perform(commands.Command{Kind: commands.Guided, Guide: res.Form})
 	}
+	if res.ProjectChanged {
+		// A project's stack may be another now: the list, its stacks and the
+		// parts the stack setting offers are read again.
+		return tea.Batch(res.Cmd, s.loadProjects())
+	}
 	return res.Cmd
 }
 

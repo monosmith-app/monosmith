@@ -139,6 +139,23 @@ the language plugin alone, even where there is a default:
 node = "node-jest"
 ```
 
+### Changing the stack of an existing project
+
+`smith stack set` gives an existing project the stack its choices make, as
+`smith add --with` does for a new one. It reuses a stack with the same choices,
+or declares a new one with the choices in `smith.toml`, and records it under
+`[projects.<name>] stack`. The project's files do not change: `smith
+standardize` then gives the project the scripts and config files of the stack.
+
+```sh
+smith stack set api --with azure-functions,http-trigger,node24,eslint,jest
+smith standardize api --dry-run
+```
+
+In the terminal interface, the stack row of a project's Settings does the same:
+pick a stack of the workspace, or **Choose the parts…** to tick the choices of
+the project's language one by one. See [smith stack set](../manual/stack-set.md).
+
 ## How a project's tasks are built
 
 1. The language plugin discovers the project and its tasks.

@@ -427,6 +427,10 @@ type Shell struct {
 	dockQuitAsked  bool
 	// wsRoot is the folder of the workspace, which the projects' roots are relative to.
 	wsRoot string
+	// stacks are the workspace's stacks, which a project's stack setting offers.
+	stacks []settingsview.StackChoice
+	// stackOffers are the choices the plugins offer, for the parts of a stack.
+	stackOffers []settingsview.ChoiceOffer
 	// zoom is set while the detail fills the pane on a wide screen (z).
 	zoom bool
 	// runFull is set while the run output fills the whole terminal under a top bar (Z).

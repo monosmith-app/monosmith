@@ -28,6 +28,10 @@ type Backend struct {
 	// the values against the schema and return what to tell the person.
 	SetSetting   func(path string, values []string) (string, error)
 	UnsetSetting func(path string) (string, error)
+	// SetStack gives a project the stack its choices make (smith stack set):
+	// a stack with the same choices, or a new one declared in smith.toml. It
+	// returns what to tell the person.
+	SetStack func(project string, choices []string) (string, error)
 	// Style is the person's saved choice of theme and symbols.
 	Style StylePrefs
 	// Engine is the container engine of this machine.

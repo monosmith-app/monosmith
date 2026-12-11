@@ -41,7 +41,7 @@ func CheckAdd(s *session.Session, opts AddOptions) error {
 		if err != nil {
 			return err
 		}
-		language, st = s.Plugins.Get(plan.stack.Language), plan.stack
+		language, st = s.Plugins.Get(plan.Stack.Language), plan.Stack
 	case (opts.Stack != "" || opts.Lang != "") && (opts.Stack != "" || s.Config.Workspace.Recipe == ""):
 		var err error
 		if language, st, err = chooseStack(s, opts); err != nil {

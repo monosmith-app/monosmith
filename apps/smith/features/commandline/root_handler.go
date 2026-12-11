@@ -74,9 +74,10 @@ import (
 	"github.com/monosmith-app/monosmith/apps/smith/features/sandbox"
 	"github.com/monosmith-app/monosmith/apps/smith/features/scaffold"
 	"github.com/monosmith-app/monosmith/apps/smith/features/selfupdate"
-	"github.com/monosmith-app/monosmith/apps/smith/features/standardize"
 	"github.com/monosmith-app/monosmith/apps/smith/features/slicecheck"
+	"github.com/monosmith-app/monosmith/apps/smith/features/stackselect"
 	"github.com/monosmith-app/monosmith/apps/smith/features/stackview"
+	"github.com/monosmith-app/monosmith/apps/smith/features/standardize"
 	"github.com/monosmith-app/monosmith/apps/smith/features/swapchoice"
 	"github.com/monosmith-app/monosmith/apps/smith/features/taskrun"
 	"github.com/monosmith-app/monosmith/apps/smith/features/tauriadd"
@@ -158,7 +159,7 @@ already have), then build and doctor.`,
 	agentCmd := agentfiles.Command()
 	agentCmd.AddCommand(agentdoc.FileCommand(version))
 	add("inspect", mcpCmd, agentCmd, engineserver.Command(version), languageserver.Command(version))
-	add("inspect", divergences.Command(version), copymeasure.Command(version), doctor.Command(version), prompt.Command(version), explain.Command(version), why.Command(version), whymiss.Command(version), report.Command(version), cachecommand.Command(), pluginCommand(version), withWizard(recipe.Command(version), version), stackview.Command(version), choiceview.Command(version), composeview.Command(version), slicecheck.Command(), boundaries.Command(version))
+	add("inspect", divergences.Command(version), copymeasure.Command(version), doctor.Command(version), prompt.Command(version), explain.Command(version), why.Command(version), whymiss.Command(version), report.Command(version), cachecommand.Command(), pluginCommand(version), withWizard(recipe.Command(version), version), stackview.Command(version), stackselect.Command(version), choiceview.Command(version), composeview.Command(version), slicecheck.Command(), boundaries.Command(version))
 	return root
 }
 

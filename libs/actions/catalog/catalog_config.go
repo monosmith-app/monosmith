@@ -27,6 +27,8 @@ var catalog = []Action{
 	{Command: []string{"convert"}, Plan: "--dry-run", Asks: true, Safety: Changes, NotInMCP: "no tool yet: converting an Nx or Turborepo workspace is what the MonoSmith agent will need (#407)", NotInServe: noMethodYet},
 	{Command: []string{"upgrade"}, Plan: "--dry-run", Asks: true, Safety: Changes},
 	{Command: []string{"swap"}, Plan: "--dry-run", Asks: true, Safety: Changes, Variants: []Variant{{When: []string{"--dry-run"}, Safety: Reads}}, NotInMCP: noToolYet, NotInServe: noMethodYet},
+	{Command: []string{"stack"}, Safety: Reads, NotInTUI: groupOnly, NotInMCP: groupOnly, NotInServe: groupOnly},
+	{Command: []string{"stack", "set"}, Plan: "--dry-run", Asks: true, Safety: Changes, Variants: []Variant{{When: []string{"--dry-run"}, Safety: Reads}}, NotInTUI: "the Settings tab of a project picks its stack, or the parts of a new one, on the stack row", NotInMCP: noToolYet, NotInServe: noMethodYet},
 	{Command: []string{"environments"}, Safety: Reads, NotInTUI: groupOnly, NotInMCP: groupOnly, NotInServe: groupOnly},
 	{Command: []string{"environments", "list"}, Safety: Reads, NotInMCP: noToolYet, NotInServe: noMethodYet},
 	{Command: []string{"environments", "add"}, Plan: "--dry-run", Asks: true, Safety: Changes, Variants: []Variant{{When: []string{"--dry-run"}, Safety: Reads}}, NotInMCP: noToolYet, NotInServe: noMethodYet},

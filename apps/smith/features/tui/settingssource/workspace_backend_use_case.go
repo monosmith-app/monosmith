@@ -2,6 +2,7 @@ package settingssource
 
 import (
 	"bytes"
+	"io"
 
 	"github.com/monosmith-app/monosmith/apps/smith/features/architecture"
 	"github.com/monosmith-app/monosmith/apps/smith/features/configedit"
@@ -9,6 +10,8 @@ import (
 	"github.com/monosmith-app/monosmith/apps/smith/features/pluginadmit"
 	"github.com/monosmith-app/monosmith/apps/smith/features/pluginhost"
 	"github.com/monosmith-app/monosmith/apps/smith/features/pluginusage"
+	"github.com/monosmith-app/monosmith/apps/smith/features/session"
+	"github.com/monosmith-app/monosmith/apps/smith/features/stackselect"
 	"github.com/monosmith-app/monosmith/apps/smith/features/tui/settingsview"
 	"github.com/monosmith-app/monosmith/apps/smith/features/tui/theme"
 	"github.com/monosmith-app/monosmith/apps/smith/features/tui/userprefs"
@@ -132,6 +135,29 @@ func New(dir, home, version string, getenv func(string) string) settingsview.Bac
 				return "", err
 			}
 			return words.Say("settingssource.setting.unset", "path", path), nil
+		},
+		SetStack: func(project string, choices []string) (string, error) {
+			r, err := root()
+			if err != nil {
+				return "", err
+			}
+			// Plugin output would tear the screen, as for the other views.
+			s, err := session.Open(session.Options{Dir: r, Exact: true, Version: version, Log: io.Discard})
+			if err != nil {
+				return "", err
+			}
+			defer s.Close()
+			change, err := stackselect.PlanSet(s, project, choices)
+			if err != nil {
+				return "", err
+			}
+			if change.Same() {
+				return words.Say("settingssource.stack.same", "project", project, "stack", change.Plan.Stack.Name), nil
+			}
+			if err := change.Apply(s); err != nil {
+				return "", err
+			}
+			return words.Say("settingssource.stack.set", "project", project, "stack", change.Plan.Stack.Name), nil
 		},
 		Update: updatePrefs(version),
 		Style: settingsview.StylePrefs{
