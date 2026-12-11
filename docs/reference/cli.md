@@ -171,6 +171,7 @@ Usage: `smith convert [flags]`
 | `--build <build>` | full level: build with smith's stack build (smith) or keep the current build setup (keep) | `smith` |
 | `--ci <ci>` | full level: the pipeline smith generates (smith) or keep the current one (keep) | `smith` |
 | `--commit` | commit the conversion as one operation when it is done, so smith undo can revert it (nothing is committed without it) | off |
+| `--config <config>` | full level: give each project the stack its files show and smith's standard configuration, the old files kept as <file>.pre-smith (smith), or keep the configuration (keep) |  |
 | `--dry-run` | report the plan without changing anything | off |
 | `--json` | print the plan as JSON (with --questions, the questions) | off |
 | `--level <level>` | how far to go: conservative (keep what works, list the rest) or full (make smith the only tool, deleting the old tooling after asking) | `conservative` |

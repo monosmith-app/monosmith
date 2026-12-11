@@ -13,6 +13,7 @@ import (
 
 	"github.com/monosmith-app/monosmith/apps/smith/features/convertchoices"
 	"github.com/monosmith-app/monosmith/apps/smith/features/convertplan"
+	"github.com/monosmith-app/monosmith/apps/smith/features/convertstandard"
 	"github.com/monosmith-app/monosmith/apps/smith/features/doctorfix"
 	"github.com/monosmith-app/monosmith/apps/smith/features/fullconversion"
 	"github.com/monosmith-app/monosmith/apps/smith/features/legacyinventory"
@@ -136,8 +137,13 @@ func runFull(cmd *cobra.Command, a fullArgs) error {
 	staged := stageNewFiles(a.Git, a.Plan, res)
 
 	smith := smithCommand()
+	var standard func() error
+	if choices.Config == convertchoices.Smith {
+		standard = func() error { return convertstandard.Apply(a.Root, a.Version, choices.Test, log) }
+	}
 	run, err := fullconversion.Run(cmd.Context(), fullconversion.RunOptions{
-		Root: a.Root, Out: log, In: reader, Interactive: ask, Yes: a.Yes, Choices: choices,
+		Standard: standard,
+		Root:     a.Root, Out: log, In: reader, Interactive: ask, Yes: a.Yes, Choices: choices,
 		SkipFinish: a.SkipInstall, Verify: !a.SkipVerify, Smith: smith, Files: a.Git.Files,
 	})
 	if err != nil {
@@ -208,7 +214,7 @@ func commandFor(self string, lookPath func(string) (string, error)) string {
 func withDefaults(flags convertchoices.Choices, given convertchoices.Given, defaults convertchoices.Choices) convertchoices.Choices {
 	c := defaults
 	c.Level = flags.Level
-	for key, on := range map[string]bool{"lint": given.Lint, "test": given.Test, "build": given.Build, "ci": given.CI} {
+	for key, on := range map[string]bool{"lint": given.Lint, "test": given.Test, "build": given.Build, "ci": given.CI, "config": given.Config} {
 		if on {
 			c.Set(key, flags.Value(key))
 		}

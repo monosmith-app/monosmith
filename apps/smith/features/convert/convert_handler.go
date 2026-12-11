@@ -77,10 +77,20 @@ it checks that the tree is clean.
 it works out which files and devDependencies of the old tooling nothing uses
 any more (ESLint configs and plugins, the test runner you did not choose,
 rollup or webpack, Nx and mnci), and asks about each group before deleting it.
---lint, --test, --build and --ci are the choices behind it; in a terminal
+--lint, --test, --build, --ci and --config are the choices behind it; in a terminal
 the ones you do not give are asked. Elsewhere the plan is printed and the
 command stops, naming the flags that apply it. It needs a clean git tree, so
-git undoes everything.`,
+git undoes everything.
+
+--config smith (the suggestion) makes a converted project work as a new one
+does. smith reads each Node project's files to find its stack: a host.json
+means an Azure Functions app, a react, vue or svelte dependency a web app,
+and so on. It records the stack, then replaces the project's tsconfig, lint
+and test configuration and its package.json scripts with what smith add
+writes for that stack, and the root tsconfig.base.json with a new
+workspace's. Every file it replaces is kept beside it as <file>.pre-smith:
+take back from the copy what you need. smith stack set changes a stack that
+was read wrong.`,
 		Example: "  smith convert --dry-run\n  smith convert\n  smith convert --level full --dry-run\n  smith convert --level full --lint smith --test jest --build smith --ci smith --yes",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) (err error) {
@@ -108,7 +118,7 @@ git undoes everything.`,
 			}
 			given := convertchoices.Given{
 				Lint: cmd.Flags().Changed("lint"), Test: cmd.Flags().Changed("test"),
-				Build: cmd.Flags().Changed("build"), CI: cmd.Flags().Changed("ci"),
+				Build: cmd.Flags().Changed("build"), CI: cmd.Flags().Changed("ci"), Config: cmd.Flags().Changed("config"),
 			}
 			if err := convertchoices.Validate(choices, given); err != nil {
 				return problem.New(err.Error())
@@ -272,9 +282,10 @@ git undoes everything.`,
 	f.StringVar(&choices.Test, "test", convertchoices.Keep, "full level: the test runner to keep, jest or vitest (the other's configs and packages go), or keep")
 	f.StringVar(&choices.Build, "build", convertchoices.Smith, "full level: build with smith's stack build (smith) or keep the current build setup (keep)")
 	f.StringVar(&choices.CI, "ci", convertchoices.Smith, "full level: the pipeline smith generates (smith) or keep the current one (keep)")
+	f.StringVar(&choices.Config, "config", convertchoices.Smith, "full level: give each project the stack its files show and smith's standard configuration, the old files kept as <file>.pre-smith (smith), or keep the configuration (keep)")
 	f.StringArrayVar(&outputs, "outputs", nil, "the outputs to cache for a build task whose declared outputs differ from what its build writes: <project>:<task>=detected (what the build writes, the suggestion) or <project>:<task>=declared (as Nx or Turborepo declared them); repeat it for each task. A terminal asks the ones not given")
-	f.StringVar(&projectConfig, "project-config", "", "no effect: convert keeps the projects' configuration")
-	_ = f.MarkDeprecated("project-config", "smith convert keeps the projects' configuration; smith standardize brings it to smith's standard when you ask")
+	f.StringVar(&projectConfig, "project-config", "", "no effect: --config decides it")
+	_ = f.MarkDeprecated("project-config", "use --config smith or --config keep, with --level full")
 	f.BoolVar(&skipVerify, "skip-verify", false, "full level: install, but do not build, test, lint and run doctor afterwards")
 	return cmd
 }

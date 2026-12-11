@@ -5,7 +5,7 @@ import "strings"
 // Flags spells the choices as the command-line flags that make them.
 func Flags(c Choices) string {
 	return strings.Join([]string{
-		"--level " + string(c.Level), "--lint " + c.Lint, "--test " + c.Test, "--build " + c.Build, "--ci " + c.CI,
+		"--level " + string(c.Level), "--lint " + c.Lint, "--test " + c.Test, "--build " + c.Build, "--ci " + c.CI, "--config " + c.Config,
 	}, " ")
 }
 
@@ -20,6 +20,8 @@ func (c *Choices) Set(key, value string) {
 		c.Build = value
 	case "ci":
 		c.CI = value
+	case "config":
+		c.Config = value
 	}
 }
 
@@ -34,6 +36,8 @@ func (c Choices) Value(key string) string {
 		return c.Build
 	case "ci":
 		return c.CI
+	case "config":
+		return c.Config
 	}
 	return ""
 }

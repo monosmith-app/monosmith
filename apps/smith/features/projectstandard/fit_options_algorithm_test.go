@@ -122,7 +122,7 @@ func TestABuildKeyTheStandardDoesNotSetIsDropped(t *testing.T) {
 	}
 }
 
-func TestStandardScriptsAreSetAndTheProjectsOwnScriptsStay(t *testing.T) {
+func TestTheScriptsBecomeTheStandardsAndTheManifestIsKeptBeside(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "apps/loader/tsconfig.json", standardTsconfig)
 	write(t, root, "apps/loader/package.json", "{\n  \"name\": \"loader\",\n  \"scripts\": {\n    \"build\": \"tsc -p tsconfig.release.json\",\n    \"migrate\": \"node scripts/migrate.mjs\"\n  }\n}\n")
@@ -140,12 +140,15 @@ func TestStandardScriptsAreSetAndTheProjectsOwnScriptsStay(t *testing.T) {
 	if err := json.Unmarshal(a.Differences[0].New, &m); err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]string{"build": "tsc -p tsconfig.build.json", "typecheck": "tsc --noEmit", "migrate": "node scripts/migrate.mjs"}
-	if len(m.Scripts) != 3 || m.Scripts["build"] != want["build"] || m.Scripts["typecheck"] != want["typecheck"] || m.Scripts["migrate"] != want["migrate"] {
-		t.Errorf("the stack's scripts take its commands and the others stay: %v", m.Scripts)
+	if len(m.Scripts) != 2 || m.Scripts["build"] != "tsc -p tsconfig.build.json" || m.Scripts["typecheck"] != "tsc --noEmit" {
+		t.Errorf("the scripts are the stack's alone: %v", m.Scripts)
 	}
-	if a.Differences[0].Copy != "" || !strings.Contains(string(a.Differences[0].New), `"name": "loader"`) {
-		t.Errorf("only the scripts key changes:\n%s", a.Differences[0].New)
+	d := a.Differences[0]
+	if d.Copy != "apps/loader/package.json"+CopySuffix || !slices.Equal(d.Lost, []string{"scripts.migrate"}) {
+		t.Errorf("the manifest that loses a script is kept, and the script named: copy %q, lost %v", d.Copy, d.Lost)
+	}
+	if !strings.Contains(string(d.New), `"name": "loader"`) {
+		t.Errorf("only the scripts key changes:\n%s", d.New)
 	}
 }
 

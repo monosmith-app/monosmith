@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestQuestionsJSONListsTheLevelAndTheFourChoices(t *testing.T) {
+func TestQuestionsJSONListsTheLevelAndTheFiveChoices(t *testing.T) {
 	raw, err := QuestionsJSON()
 	if err != nil {
 		t.Fatal(err)
@@ -20,7 +20,7 @@ func TestQuestionsJSONListsTheLevelAndTheFourChoices(t *testing.T) {
 		keys = append(keys, q.Key)
 		byKey[q.Key] = q
 	}
-	want := []string{"level", "lint", "test", "build", "ci"}
+	want := []string{"level", "lint", "test", "build", "ci", "config"}
 	if len(keys) != len(want) {
 		t.Fatalf("keys = %v, want %v", keys, want)
 	}

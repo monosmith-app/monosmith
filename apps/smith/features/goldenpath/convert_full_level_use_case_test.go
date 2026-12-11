@@ -65,3 +65,70 @@ func TestConvertTurborepoFullLevel(t *testing.T) {
 		t.Fatal(out)
 	}
 }
+
+// A full conversion with smith's configuration (the default) gives each
+// TypeScript project the stack its files show and the standard's files, keeps
+// what it replaces as .pre-smith, and leaves a JavaScript project alone.
+func TestConvertFullLevelAppliesTheStandard(t *testing.T) {
+	base := t.TempDir()
+	w := &workspace{t: t, bin: buildSmith(t, base), dir: filepath.Join(base, "turbo"), env: identity()}
+	copyTree(t, filepath.Join("testdata", "turborepo-pnpm"), w.dir)
+	for rel, content := range map[string]string{
+		"tsconfig.base.json": `{"compilerOptions": {"target": "es2022", "module": "commonjs", "strict": true}}` + "\n",
+		"apps/fn/host.json":  `{"version": "2.0"}` + "\n",
+		"apps/fn/package.json": `{
+  "name": "@acme/fn",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "main": "dist/functions.js",
+  "scripts": {"build": "tsc -p tsconfig.json", "test": "jest", "deploy:old": "echo deploy"},
+  "dependencies": {"@azure/functions": "^4.5.0"},
+  "devDependencies": {"jest": "^30.0.0", "typescript": "^5.6.0"}
+}
+`,
+		"apps/fn/tsconfig.json":         `{"extends": "../../tsconfig.base.json", "compilerOptions": {"outDir": "dist", "noUnusedLocals": true}}` + "\n",
+		"apps/fn/src/functions.ts":      "export const greet = (name: string): string => `hello ${name}`\n",
+		"apps/fn/src/functions.spec.ts": "import { greet } from './functions.js'\n\ntest('greets', () => {\n  expect(greet('a')).toBe('hello a')\n})\n",
+	} {
+		full := filepath.Join(w.dir, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	w.git("init", "-q", "-b", "main")
+	w.git("add", "-A")
+	w.git("commit", "-qm", "chore: turborepo with a function app", "--no-verify")
+
+	if plan := w.smith(true, "convert", "--level", "full", "--dry-run"); !strings.Contains(plan, "● Give each project its stack and smith's standard configuration") || !strings.Contains(plan, "--config smith --yes") {
+		t.Fatalf("the plan must name the standard step and the flag:\n%s", plan)
+	}
+	out := w.smith(true, "convert", "--level", "full", "--yes")
+	for _, want := range []string{
+		"fn  stack azure-functions-http-trigger-node24-eslint-jest  (host.json)",
+		"web (not TypeScript)",
+		"tsconfig.base.json (yours kept as tsconfig.base.json.pre-smith)",
+		"drops scripts.deploy:old",
+		"eslint.config.mjs (new)",
+		"✓ Standard applied:",
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("the output lacks %q:\n%s", want, out)
+		}
+	}
+	if got := w.read("tsconfig.base.json"); !strings.Contains(got, `"extends": "@monosmith/tsconfig/node.json"`) || strings.Contains(got, "commonjs") {
+		t.Fatalf("the root base must be a new workspace's:\n%s", got)
+	}
+	if got := w.read("apps/fn/package.json.pre-smith"); !strings.Contains(got, "deploy:old") {
+		t.Fatalf("the manifest that lost a script must be kept:\n%s", got)
+	}
+	if got := w.read("apps/web/package.json"); !strings.Contains(got, `"build": "node build.js"`) {
+		t.Fatalf("a JavaScript project keeps its scripts:\n%s", got)
+	}
+	if out := w.smith(true, "run", "build", "test", "lint"); !strings.Contains(out, "tasks succeeded") {
+		t.Fatal(out)
+	}
+}

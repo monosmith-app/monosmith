@@ -59,7 +59,7 @@ func (f *fakeFlow) Found() adoptflow.Found { return f.found }
 
 func (f *fakeFlow) Prepare() (convertchoices.Choices, []convertchoices.Question, error) {
 	f.note("prepare")
-	def := convertchoices.Choices{Level: convertchoices.LevelFull, Lint: convertchoices.Smith, Test: convertchoices.Jest, Build: convertchoices.Smith, CI: convertchoices.Smith}
+	def := convertchoices.Choices{Level: convertchoices.LevelFull, Lint: convertchoices.Smith, Test: convertchoices.Jest, Build: convertchoices.Smith, CI: convertchoices.Smith, Config: convertchoices.Smith}
 	qs := []convertchoices.Question{
 		{Key: "lint", Question: "Lint with:", Options: []convertchoices.Option{{Value: "smith", Label: "smith's ESLint"}, {Value: "keep", Label: "keep"}}},
 		{Key: "test", Question: "Run tests with:", Options: []convertchoices.Option{{Value: "jest", Label: "Jest"}, {Value: "vitest", Label: "Vitest"}, {Value: "keep", Label: "keep"}}},
@@ -356,7 +356,7 @@ func TestTheFullWalkAsksTheChoicesPlansReviewsConvertsAsksEachGroupAndChecks(t *
 	if w.m.Stage() != StageReview {
 		t.Fatalf("stage %v after the choices", w.m.Stage())
 	}
-	if got := strings.Join(f.calls, "|"); !strings.Contains(got, "plan --level full --lint smith --test vitest --build smith --ci smith verify=true") {
+	if got := strings.Join(f.calls, "|"); !strings.Contains(got, "plan --level full --lint smith --test vitest --build smith --ci smith --config smith verify=true") {
 		t.Fatalf("the choices were not planned as answered: %s", got)
 	}
 	w.want("Bring in · what will change", "Nothing has changed yet", "! Check these before you go ahead (1)", "Behaves differently afterwards (1)", "Remove 2 lint packages", "Convert (Enter)", "Back (b)")
