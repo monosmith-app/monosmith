@@ -1349,8 +1349,7 @@ Usage: `smith update [flags]`
 
 | Flag | Meaning | Default |
 |---|---|---|
-| `--check` | only say whether a newer smith exists and what would run; change nothing | off |
-| `-y, --yes` | update without asking | off |
+| `--check` | only show the new version and what the update runs; change nothing | off |
 
 <!-- smith:end update -->
 

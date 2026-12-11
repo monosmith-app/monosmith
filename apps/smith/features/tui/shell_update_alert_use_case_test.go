@@ -58,7 +58,7 @@ func TestTheFirstAlertOffersTheUpdateOnceAndShowsTheCommand(t *testing.T) {
 func TestUpdateNowLeavesTheInterfaceAndRunsSmithUpdate(t *testing.T) {
 	u := newUpdateLab(t, newer(), true)
 	u.send(t, keyMsg("y"))
-	if got := strings.Join(u.sh.Argv, " "); got != "update --yes" || !u.sh.quit {
+	if got := strings.Join(u.sh.Argv, " "); got != "update" || !u.sh.quit {
 		t.Errorf("argv = %q, quit = %v", got, u.sh.quit)
 	}
 }

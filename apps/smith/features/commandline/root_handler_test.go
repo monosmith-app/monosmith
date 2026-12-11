@@ -99,6 +99,7 @@ var answersWithoutAsking = map[string]string{
 	"cache push":         "only adds signed entries the remote cache lacks, as every run does; it changes no workspace file and deletes nothing; --dry-run shows it first",
 	"ci":                 "with no phase it runs the setup phase: it installs the dependencies the lockfiles name, the same as the pipelines run it without a terminal, and changes no file git tracks",
 	"link":               "changes only the smith entries the package manager put on PATH, never a workspace file: it keeps the original of each, names what it changed, and --undo gives them back; the owner decided it needs no consent because nothing is lost (the first run of a version does the same)",
+	"update":             "changes only the smith program, never a workspace file: the command is the choice, it downloads a release checked against the signed checksums, and --check shows the new version first; the owner decided it does not ask",
 	"docker description": "sets a remote description from the release pipeline, idempotent, with --dry-run; it changes no workspace file",
 }
 

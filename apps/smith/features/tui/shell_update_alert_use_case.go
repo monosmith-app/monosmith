@@ -10,7 +10,7 @@ import (
 
 // updateArgv marks the confirmation of the update: the dialog runs nothing in
 // the run panel, since a running smith cannot be replaced. Confirming closes
-// the interface and runs `smith update --yes` from the terminal.
+// the interface and runs `smith update` from the terminal.
 var updateArgv = []string{"update"} // words:literal
 
 // updateOffered is true while the status bar says an update is available: a
@@ -56,7 +56,7 @@ func (s *Shell) afterUpdate(c dialog.Confirm, out dialog.Outcome) tea.Cmd {
 		s.setUpdateMuted(true)
 	}
 	if out.Confirmed {
-		s.Argv, s.quit = []string{"update", "--yes"}, true // words:literal
+		s.Argv, s.quit = []string{"update"}, true // words:literal
 		return nil
 	}
 	if s.upd.Muted {

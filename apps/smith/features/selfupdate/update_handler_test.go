@@ -13,12 +13,13 @@ func TestDescribeNamesEachBlockingProcess(t *testing.T) {
 	}
 }
 
-func TestCommandHasTheTwoFlagsAndTakesNoArgument(t *testing.T) {
+func TestCommandHasTheCheckFlagNoYesFlagAndTakesNoArgument(t *testing.T) {
 	cmd := Command("1.0.0")
-	for _, name := range []string{"check", "yes"} {
-		if cmd.Flags().Lookup(name) == nil {
-			t.Errorf("no --%s flag", name)
-		}
+	if cmd.Flags().Lookup("check") == nil {
+		t.Error("no --check flag")
+	}
+	if cmd.Flags().Lookup("yes") != nil {
+		t.Error("smith update does not ask, so it has no --yes flag")
 	}
 	if err := cmd.Args(cmd, []string{"x"}); err == nil {
 		t.Error("an argument was accepted")

@@ -17,8 +17,8 @@ it, checks it against the signed `checksums.txt`, and the launcher (or the [link
 workspace that pins `[workspace] smith` keeps its version. For any other install it prints the
 command that matches how smith was installed (the install script, or a package from before the
 launchers: npm gets `npm i -g monosmith@latest`, and pip, uv, pipx and dotnet tool their upgrade
-command, each of which installs the launcher). It then asks what to do. `--check` only looks and
-changes nothing. Without a terminal it needs `--yes`. When smith cannot tell how it was
+command, each of which installs the launcher). It then runs it and does not ask: the command is
+the choice. `--check` only shows the new version and changes nothing. When smith cannot tell how it was
 installed, it names the releases page instead of guessing.
 
 ## When the newer smith is installed already
@@ -41,7 +41,7 @@ update one click away: a red "update available" in the bottom bar, which opens t
 **Settings > Update** section shows the same facts, asks smith's releases on Enter, and has the same box
 to bring the reminder back or switch it off. The box keeps only the reminder away: smith still
 checks, and `smith update` still works. **Update now** closes the interface and runs
-`smith update --yes`, so the running smith can be replaced.
+`smith update`, so the running smith can be replaced.
 
 ## On Windows
 
@@ -68,7 +68,6 @@ Usage: `smith update [flags]`
 
 | Flag | Type | Default | Effect |
 |---|---|---|---|
-| `--check` | boolean | off | only say whether a newer smith exists and what would run; change nothing |
-| `-y, --yes` | boolean | off | update without asking |
+| `--check` | boolean | off | only show the new version and what the update runs; change nothing |
 
 <!-- smith:end update -->
