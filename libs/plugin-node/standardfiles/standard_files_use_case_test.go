@@ -5,8 +5,10 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
+	"github.com/monosmith-app/monosmith/libs/plugin-node/tsconfigchain"
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
 )
 
@@ -119,8 +121,9 @@ func TestStandard(t *testing.T) {
 		if pkg.Mode != protocol.StandardKeys || string(pkg.Keys["exports"]) == "" || pkg.Reason == "" {
 			t.Fatalf("package.json: %+v", pkg)
 		}
-		if base.Project != "" || string(base.Keys["compilerOptions"]) != `{"strict":true,"customConditions":["source"]}` {
-			t.Fatalf("base: %+v", base)
+		want := "{\n  \"extends\": \"@monosmith/tsconfig/node.json\",\n  \"compilerOptions\": {\n    \"customConditions\": [\"source\"]\n  }\n}\n"
+		if base.Project != "" || base.Mode != protocol.StandardFile || base.Content != want {
+			t.Fatalf("the base is the default with the condition the library needs, and the old options go: %+v", base)
 		}
 		if _, ok := got["libs/models/tsconfig.json"]; ok {
 			t.Fatal("the stack's plugins give the tsconfig files, not the node plugin")
@@ -130,15 +133,27 @@ func TestStandard(t *testing.T) {
 		}
 	})
 
-	t.Run("a base that ignores conditions leaves the libraries alone", func(t *testing.T) {
+	t.Run("a workspace with no converted library gets the base of a new workspace", func(t *testing.T) {
 		beforeEach()
-		put(t, root, "tsconfig.base.json", `{"compilerOptions": {"module": "commonjs"}}`)
-		res, err := Standard(root, protocol.StandardParams{Projects: projects})
+		put(t, root, "tsconfig.base.json", `{"compilerOptions": {"module": "commonjs", "noUnusedLocals": true}}`)
+		res, err := Standard(root, protocol.StandardParams{Projects: projects[1:]})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, ok := paths(res)["libs/models/package.json"]; ok {
-			t.Fatal("a condition nothing reads is not offered")
+		if base := paths(res)["tsconfig.base.json"]; base.Content != tsconfigchain.BaseFile {
+			t.Fatalf("the base extends the preset and sets nothing: %q", base.Content)
+		}
+	})
+
+	t.Run("code with an enum keeps compiling", func(t *testing.T) {
+		beforeEach()
+		put(t, root, "apps/web/src/colour.ts", "export enum Colour { Red }\n")
+		res, err := Standard(root, protocol.StandardParams{Projects: projects[1:]})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if base := paths(res)["tsconfig.base.json"]; !strings.Contains(base.Content, `"erasableSyntaxOnly": false`) {
+			t.Fatalf("the base allows the syntax the code has: %q", base.Content)
 		}
 	})
 }

@@ -63,7 +63,8 @@ func Ask(c *host.Client, projects []protocol.Project, choices map[string][]strin
 //     names as Recordable (recorded in smith.toml) and the options smith.toml
 //     records, and is compared by value;
 //   - the keys standards of one manifest are joined, the scripts among them:
-//     a script the standard has takes its command, every other script stays;
+//     the manifest's scripts become the standard's alone, and a manifest that
+//     loses a script is kept as <file>.pre-smith;
 //   - a file of the project's folder that matches its config patterns and that
 //     no plugin gives is removed, its copy kept as <file>.pre-smith;
 //   - a file the project owns is neither compared nor removed, and a key it
@@ -93,7 +94,7 @@ func Collect(root string, projects []protocol.Project, res protocol.StandardResu
 			a.NoStandard = append(a.NoStandard, p.Name)
 		}
 	}
-	files, err := joinKeys(root, res, covered)
+	files, dropped, err := joinKeys(root, res, covered)
 	if err != nil {
 		return a, err
 	}
@@ -124,6 +125,13 @@ func Collect(root string, projects []protocol.Project, res protocol.StandardResu
 			return a, fmt.Errorf("the standard of %s: %w", f.Path, err)
 		}
 		if differs {
+			if lost := dropped[f.Path]; len(lost) > 0 && d.Exists && d.Copy == "" {
+				// The scripts that go are the team's: the manifest they were in stays beside it.
+				d.Copy = copyPath(root, f.Path)
+				for _, name := range lost {
+					d.Lost = append(d.Lost, "scripts."+name)
+				}
+			}
 			a.Differences = append(a.Differences, d)
 		}
 	}
@@ -195,9 +203,9 @@ func compareFile(root, projectRoot string, f protocol.StandardFileContent, recor
 
 // joinKeys is the plugins' files with the keys standards of one file joined
 // into one, so a manifest is written once. The scripts of a project join its
-// manifest as the "scripts" key: the manifest's scripts, each one the standard
-// has set to its command.
-func joinKeys(root string, res protocol.StandardResult, covered map[string]bool) ([]protocol.StandardFileContent, error) {
+// manifest as the "scripts" key: the standard's scripts and no other. dropped
+// names, by manifest, the scripts that go.
+func joinKeys(root string, res protocol.StandardResult, covered map[string]bool) (files []protocol.StandardFileContent, dropped map[string][]string, err error) {
 	var out []protocol.StandardFileContent
 	at := map[string]int{}
 	keysOf := func(f protocol.StandardFileContent) *protocol.StandardFileContent {
@@ -232,20 +240,22 @@ func joinKeys(root string, res protocol.StandardResult, covered map[string]bool)
 		maps.Copy(scripts[s.Path], s.Scripts)
 	}
 	if err := joinDevDependencies(root, res.DevDependencies, covered, keysOf); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
+	dropped = map[string][]string{}
 	for _, s := range order {
-		merged, ok, err := mergedScripts(root, s.Path, scripts[s.Path])
+		merged, gone, ok, err := standardScripts(root, s.Path, scripts[s.Path])
 		if err != nil {
-			return nil, fmt.Errorf("the scripts of %s: %w", s.Path, err)
+			return nil, nil, fmt.Errorf("the scripts of %s: %w", s.Path, err)
 		}
 		if !ok {
 			continue
 		}
+		dropped[s.Path] = gone
 		joined := keysOf(protocol.StandardFileContent{Project: s.Project, Path: s.Path, Mode: protocol.StandardKeys, Format: "json", Reason: reasonScripts})
 		joined.Keys["scripts"] = merged
 	}
-	return out, nil
+	return out, dropped, nil
 }
 
 // joinDevDependencies sets, on each manifest that lacks some of the packages
@@ -315,30 +325,37 @@ const reasonDevDependencies = "the standard's scripts run these tools; run npm i
 // reasonScripts says what the standard scripts give the team.
 const reasonScripts = "every project of the stack runs its tasks with the same commands, as smith add writes them"
 
-// mergedScripts is the "scripts" object of a manifest with the standard's
-// scripts set: each keeps its place, a new one comes last, and every other
-// script stays. ok is false when the manifest does not exist.
-func mergedScripts(root, manifest string, want map[string]string) (json.RawMessage, bool, error) {
+// standardScripts is the "scripts" object of a manifest as the standard has
+// it: the standard's scripts alone. A script the manifest has keeps its place,
+// a new one comes last, and every other script goes; gone names those. ok is
+// false when the manifest does not exist.
+func standardScripts(root, manifest string, want map[string]string) (scripts json.RawMessage, gone []string, ok bool, err error) {
 	raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(manifest)))
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, false, nil
+		return nil, nil, false, nil
 	}
 	if err != nil {
-		return nil, false, err
+		return nil, nil, false, err
 	}
 	doc, err := jsondoc.ParseDocument(jsondoc.StripComments(raw))
 	if err != nil {
-		return nil, false, fmt.Errorf("not a JSON object smith can read: %w", err)
+		return nil, nil, false, fmt.Errorf("not a JSON object smith can read: %w", err)
 	}
-	scripts := doc.Object("scripts", true)
+	have := doc.Object("scripts", true)
+	for _, name := range have.Keys() {
+		if _, standard := want[name]; !standard {
+			have.Delete(name)
+			gone = append(gone, name)
+		}
+	}
 	for _, name := range slices.Sorted(maps.Keys(want)) {
-		scripts.SetString(name, want[name])
+		have.SetString(name, want[name])
 	}
 	var compact bytes.Buffer
-	if err := json.Compact(&compact, scripts.Bytes()); err != nil {
-		return nil, false, err
+	if err := json.Compact(&compact, have.Bytes()); err != nil {
+		return nil, nil, false, err
 	}
-	return json.RawMessage(compact.Bytes()), true, nil
+	return json.RawMessage(compact.Bytes()), gone, true, nil
 }
 
 // removals are the config files of the covered projects that no plugin gives:

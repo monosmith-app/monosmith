@@ -25,17 +25,19 @@ with smith's standard: exactly what smith add writes for a project of the
 same kind and stack. The standard is smith's opinion, not a merge.
 
 Each config file the stack has (tsconfig*.json, the ESLint, Jest, Vitest
-and Vite configs) becomes the stack's file. Two things stay: a tsconfig's
+and Vite configs) becomes the stack's file. One thing stays: a tsconfig's
 compilerOptions.paths, recorded in smith.toml under
-[projects.<name>.config."<file>"], and the package.json scripts the stack
-does not have. A script the stack has takes the stack's command. A config
+[projects.<name>.config."<file>"]. The package.json scripts become the
+stack's scripts alone: a script the stack does not have is removed. A config
 file the stack does not have (a third tsconfig, a project's own ESLint
-config) is removed. Options you set by hand in that smith.toml table apply
-on top of the standard.
+config) is removed. The root tsconfig.base.json becomes the base of a new
+workspace. Options you set by hand in that smith.toml table apply on top of
+the standard.
 
 smith shows the plan with a diff of every file and asks once (--yes skips the
 question, --dry-run stops after the plan). It writes smith.toml, then each
-file, keeping every file it replaces or removes as <file>.pre-smith. Then it
+file, keeping every file it replaces or removes, and a package.json that
+loses a script, as <file>.pre-smith: take back from the copy what you need. Then it
 runs the changed projects' typecheck, build and tests. smith undo puts
 everything back.
 

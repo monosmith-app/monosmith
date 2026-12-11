@@ -69,7 +69,7 @@ func CheckDefaultBase(workspaceRoot string, projects []protocol.Project) (protoc
 	}
 	var fix protocol.Fix
 	var reasons []string
-	base, ok := defaultBase(baseRaw, needsNonErasable(workspaceRoot, roots))
+	base, ok := defaultBase(baseRaw, NeedsNonErasable(workspaceRoot, roots))
 	if !ok {
 		return protocol.Finding{}, false
 	}
@@ -132,9 +132,14 @@ func defaultBase(raw []byte, allowEnums bool) (string, bool) {
 	return string(out) + "\n", true
 }
 
-// needsNonErasable reports whether the source of a project uses syntax the
+// NeedsNonErasable reports whether the source of a project uses syntax the
 // shared base's erasableSyntaxOnly rejects.
-func needsNonErasable(workspaceRoot string, roots []string) bool {
+//
+// Parameters: workspaceRoot is the absolute workspace folder; roots are the
+// projects' workspace-relative folders.
+// Returns: true when a .ts file under a project's src has an enum, a
+// namespace or a constructor parameter property.
+func NeedsNonErasable(workspaceRoot string, roots []string) bool {
 	found := false
 	for _, root := range roots {
 		_ = filepath.WalkDir(filepath.Join(workspaceRoot, filepath.FromSlash(root), "src"), func(file string, d fs.DirEntry, err error) error {

@@ -18,8 +18,9 @@ type Difference struct {
 	Exists bool
 	// Old is the file on disk; New is the whole file with the standard in.
 	Old, New []byte
-	// Copy is the workspace-relative path the replaced file is kept at, for a
-	// whole file that exists; empty otherwise.
+	// Copy is the workspace-relative path the file is kept at before the change:
+	// for a whole file that exists, and for a manifest that loses scripts;
+	// empty otherwise.
 	Copy string
 	// ConfigFile is the file's path inside its project, the key of its
 	// [projects.<name>.config] table in smith.toml.
@@ -66,6 +67,9 @@ func (d Difference) Summary() string {
 		notes = append(notes, "removed; yours kept as "+d.Copy)
 	case d.File.Mode == protocol.StandardKeys:
 		notes = append(notes, keyList(d.File.Keys))
+		if d.Copy != "" {
+			notes = append(notes, "yours kept as "+d.Copy)
+		}
 	case d.Copy != "":
 		notes = append(notes, "yours kept as "+d.Copy)
 	default:

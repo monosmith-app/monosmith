@@ -17,8 +17,8 @@ has to run it, but when you do, each project gets the standard in every sense
 The plugins of the project's stack give the standard: the scaffold plugin (typescript, functions
 or vite) renders its templates for the project, and each toolchain plugin (eslint, jest, vitest)
 gives what it sets up. Only configuration counts: the config files directly in the project's
-folder, and the scripts and tool fields of its `package.json`. Sources and the workspace's root
-files are not part of it.
+folder, the scripts and tool fields of its `package.json`, and the workspace's root
+`tsconfig.base.json`. Sources are not part of it.
 
 | In your project | What smith does |
 |---|---|
@@ -26,7 +26,9 @@ files are not part of it.
 | `compilerOptions.paths` in a tsconfig (import aliases) | records them in `smith.toml` and keeps them in the file |
 | any other key of a standard file | takes the standard's value; a key the standard does not have goes |
 | a `package.json` script the standard names | takes the standard's command |
-| a `package.json` script the standard does not name | stays |
+| a `package.json` script the standard does not name | is removed; the `package.json` is kept as `package.json.pre-smith` |
+| the root `tsconfig.base.json` | becomes the base of a new workspace, which extends `@monosmith/tsconfig/node.json` and sets nothing; yours is kept as `tsconfig.base.json.pre-smith` |
+| `customConditions` and `erasableSyntaxOnly` in the root base | are set only where the code needs them: a library with the source condition, and code with enums, namespaces or parameter properties |
 | a config file the standard does not have (`tsconfig*.json`, `eslint.config.*`, `.eslintrc*`, `jest.config.*`, `vitest.config.*`, `vite.config.*`, `babel.config.*`, `.babelrc*`) | is removed |
 | a config file the standard has and you do not | is created |
 | a file or key the project owns (`owns` in `smith.toml`) | stays as it is |
