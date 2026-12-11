@@ -825,6 +825,11 @@ func (m Model) Wheel(dir int) Model {
 		m.scroll[m.section].By(dir * 3)
 		return m
 	}
+	if m.ed.kind == editChoose || m.ed.kind == editMulti {
+		// The values scroll and the cursor stays where it is, as in the lists.
+		m.ed.scroll.By(dir * 3)
+		return m
+	}
 	key := map[bool]string{true: "up", false: "down"}[dir < 0]
 	for range 3 {
 		m, _ = m.editorKey(keyOf(key))

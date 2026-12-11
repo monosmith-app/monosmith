@@ -153,8 +153,8 @@ smith standardize api --dry-run
 ```
 
 In the terminal interface, the stack row of a project's Settings does the same:
-pick a stack of the workspace, or **Choose the parts…** to tick the choices of
-the project's language one by one. See [smith stack set](../manual/stack-set.md).
+tick the choices of the project's language and press `Enter`. smith reuses a
+stack with the same choices or declares a new one. See [smith stack set](../manual/stack-set.md).
 
 ## How a project's tasks are built
 

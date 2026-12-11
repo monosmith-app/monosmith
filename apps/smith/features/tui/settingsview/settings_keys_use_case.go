@@ -187,15 +187,17 @@ func (m Model) activate() (Model, Result) {
 // editSetting opens the editor a setting's type asks for, so the change is a
 // choice the person makes and saves with Enter: a switch is On, Off or Not
 // decided, a fixed list is ticked, one value of a fixed set is picked, anything
-// else is typed.
+// else is typed. The stack of a project is the parts it is made of, ticked.
 func (m Model) editSetting(st Setting) (Model, Result) {
 	switch {
+	case st.Name == "stack" && len(m.projectOffers()) > 0:
+		m.ed = m.newStackParts(st)
 	case st.Type == "boolean":
 		m.ed = newSwitch(st)
 	case st.Type == "array" && len(st.Choices) > 0:
 		m.ed = newPicker(st)
 	case st.Type == "string" && len(st.Choices) > 0:
-		m.ed = newChooser(m.withStackParts(st))
+		m.ed = newChooser(st)
 	default:
 		m.ed = newTextEditor(st)
 	}

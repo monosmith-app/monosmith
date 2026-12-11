@@ -233,8 +233,6 @@
   "settingsview.engine.saved": "Container engine: {engine}",
   "settingsview.engine.failed": "The container engine was not saved: {reason}",
   "settingsview.busy.engine": "Saving the container engine",
-  "settingsview.stack.parts": "Choose the parts…",
-  "settingsview.stack.parts.about": "Pick the framework, the test runner, the linter and the rest one by one. smith saves them as a stack, or reuses a stack with the same parts.",
   "settingsview.stack.parts.title": "The parts of the stack of {project}",
   "settingsview.stack.parts.explain": "Tick one choice on each axis this project needs. smith checks the selection, reuses a stack with the same choices or declares a new one in smith.toml, and records it for the project. Then run smith standardize to give the project the stack's scripts and config files.",
   "settingsview.busy.stack": "giving {project} its stack"
