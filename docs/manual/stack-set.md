@@ -19,8 +19,10 @@ the project the scripts and config files of its stack. For an Azure Functions ap
 `--dry-run` shows the stack and what would change. Without `--yes` the command asks before it
 writes. `--commit` commits the change as one operation that [`smith undo`](undo.md) reverts.
 
-In the terminal interface, the stack row of a project's Settings offers the workspace's stacks and
-**Choose the parts…**, which lists the choices of the project's language with what each gives.
+In the terminal interface, the stack row of a project's Settings lists the choices of the project's
+language with what each gives. `Space` or a click ticks a choice and `Enter` saves the stack the
+ticked choices make. smith reuses a stack with the same choices, or declares a new one in
+`smith.toml`. A list longer than its panel scrolls.
 
 ## Synopsis
 
