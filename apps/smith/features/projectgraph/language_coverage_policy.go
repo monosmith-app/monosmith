@@ -14,6 +14,16 @@ func CoversLanguage(supported []string, language string) bool {
 	return len(supported) == 0 || slices.Contains(supported, language)
 }
 
+// HasSource says whether a project of language holds source code. A recipe is
+// one TOML file and a bundle is assembled from other projects' builds, so
+// neither has code to lint or to lay out in slices.
+//
+// Parameters: language is the project's language.
+// Returns: false for recipe and bundle, true for every other language.
+func HasSource(language string) bool {
+	return language != "recipe" && language != "bundle"
+}
+
 // SplitByLanguage divides projects into those a convention declaring supported
 // languages covers, and those it does not because of their language.
 func SplitByLanguage(projects []*Project, supported []string) (covered, skipped []*Project) {
@@ -42,7 +52,7 @@ type Coverage struct {
 func ConventionCoverage(projects []*Project, declared []string, cfg workspace.ConventionConfig) Coverage {
 	var chosen []*Project
 	for _, p := range projects {
-		if slices.Contains(cfg.Exclude, p.Name) || (len(cfg.Languages) > 0 && !slices.Contains(cfg.Languages, p.Language)) {
+		if !HasSource(p.Language) || slices.Contains(cfg.Exclude, p.Name) || (len(cfg.Languages) > 0 && !slices.Contains(cfg.Languages, p.Language)) {
 			continue
 		}
 		chosen = append(chosen, p)
