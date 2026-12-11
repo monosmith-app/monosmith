@@ -323,7 +323,8 @@ func CoreChecks(s *session.Session) []protocol.Finding {
 	for _, p := range s.Graph.Projects {
 		missing := []string{}
 		for _, t := range []string{"lint", "test"} {
-			if _, ok := p.Tasks[t]; !ok {
+			// A project with no source code has nothing to lint.
+			if _, ok := p.Tasks[t]; !ok && (t != "lint" || projectgraph.HasSource(p.Language)) {
 				missing = append(missing, t)
 			}
 		}

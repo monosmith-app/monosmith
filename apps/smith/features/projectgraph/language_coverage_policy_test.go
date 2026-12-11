@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/monosmith-app/monosmith/apps/smith/features/workspace"
+	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
 )
 
 func names(ps []*Project) string {
@@ -48,5 +49,13 @@ func TestCoverageLeavesOutWhatThePersonChoseToLeaveOut(t *testing.T) {
 	cov = ConventionCoverage(projects(), []string{"go", "python"}, workspace.ConventionConfig{Languages: []string{"go"}})
 	if names(cov.Checked) != "tool,old" || len(cov.Skipped) != 0 {
 		t.Fatalf("narrowing to go is a choice, not a gap: checked %s, skipped %s", names(cov.Checked), names(cov.Skipped))
+	}
+}
+
+func TestCoverageLeavesOutProjectsWithNoSourceCode(t *testing.T) {
+	all := append(projects(), &Project{Project: protocol.Project{Name: "team", Language: "recipe"}}, &Project{Project: protocol.Project{Name: "shop", Language: "bundle"}})
+	cov := ConventionCoverage(all, []string{"go", "python"}, workspace.ConventionConfig{})
+	if strings.Contains(names(cov.Skipped), "team") || strings.Contains(names(cov.Skipped), "shop") {
+		t.Fatalf("a recipe and a bundle have no code to check: skipped %s", names(cov.Skipped))
 	}
 }
