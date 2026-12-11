@@ -1,7 +1,6 @@
 package selfupdate
 
 import (
-	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -13,12 +12,10 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	"golang.org/x/term"
 
 	"github.com/monosmith-app/monosmith/apps/smith/features/directlink"
 	"github.com/monosmith-app/monosmith/apps/smith/features/updatenotice"
 	"github.com/monosmith-app/monosmith/apps/smith/integrations/smithreleases"
-	"github.com/monosmith-app/monosmith/apps/smith/shared/choiceprompt"
 	"github.com/monosmith-app/monosmith/apps/smith/shared/problem"
 )
 
@@ -27,7 +24,7 @@ import (
 // Parameters: version is the running smith.
 // Returns: the cobra command.
 func Command(version string) *cobra.Command {
-	var check, yes bool
+	var check bool
 	cmd := &cobra.Command{
 		Use:   "update",
 		Short: "Update smith itself to the newest release, the way it was installed",
@@ -36,25 +33,26 @@ prerelease) and update smith the way it was installed. A smith the launcher star
 dotnet, ADR 0101) downloads the new version into ~/.smith/versions, checks it against the signed
 checksums and runs it from then on; a workspace that pins [workspace] smith keeps its version.
 Another install (the install script, an old npm, dotnet, pip, uv or pipx install) shows its
-update command first and runs it only after you choose.
+update command, then runs it.
+
+smith update does not ask first: the command is the choice. smith update --check only looks.
 
 This updates the smith program. To bring a workspace up to the smith you run, use smith upgrade.
 
 On Windows a running smith cannot be replaced, so the update opens its own window and waits for
 this command to exit; other smith programs of the same install (an editor's smith mcp, smith
 serve) must be closed first, and smith update names them.`,
-		Example: "  smith update\n  smith update --check\n  smith update --yes",
+		Example: "  smith update\n  smith update --check",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return run(cmd.Context(), version, check, yes, os.Stdin, cmd.OutOrStdout(), cmd.ErrOrStderr())
+			return run(cmd.Context(), version, check, cmd.OutOrStdout(), cmd.ErrOrStderr())
 		},
 	}
-	cmd.Flags().BoolVar(&check, "check", false, "only say whether a newer smith exists and what would run; change nothing")
-	cmd.Flags().BoolVarP(&yes, "yes", "y", false, "update without asking")
+	cmd.Flags().BoolVar(&check, "check", false, "only show the new version and what the update runs; change nothing")
 	return cmd
 }
 
-func run(ctx context.Context, version string, check, yes bool, in *os.File, out, errOut io.Writer) error {
+func run(ctx context.Context, version string, check bool, out, errOut io.Writer) error {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -77,9 +75,9 @@ func run(ctx context.Context, version string, check, yes bool, in *os.File, out,
 	}
 	managed := u.Command == updatenotice.ManagedCommand
 	if managed {
-		fmt.Fprintf(out, "It would download smith %s into %s and check it against the signed checksums.\n", u.Latest, filepath.Dir(smithreleases.ProgramPath(o.Home, u.Latest, runtime.GOOS)))
+		fmt.Fprintf(out, "It downloads smith %s into %s and checks it against the signed checksums.\n", u.Latest, filepath.Dir(smithreleases.ProgramPath(o.Home, u.Latest, runtime.GOOS)))
 	} else {
-		fmt.Fprintf(out, "It would run: %s\n", u.Command)
+		fmt.Fprintf(out, "It runs: %s\n", u.Command)
 	}
 	if check {
 		return nil
@@ -88,23 +86,6 @@ func run(ctx context.Context, version string, check, yes bool, in *os.File, out,
 	if blockers := updatenotice.BlockingProcesses(ctx, o.Exe, os.Getpid(), runtime.GOOS); !managed && len(blockers) > 0 {
 		return problem.New("other smith programs use this install and Windows cannot replace it while they run: "+describe(blockers),
 			"close them (the editor or assistant that started smith mcp, smith serve) and run smith update again")
-	}
-	if !yes {
-		if !term.IsTerminal(int(in.Fd())) {
-			return problem.New("smith update needs a choice and there is no terminal to ask", "run smith update --yes to update without asking", "run smith update --check to only look")
-		}
-		hint := "runs " + u.Command
-		if managed {
-			hint = "downloads and checks smith " + u.Latest
-		}
-		answer := choiceprompt.Ask("Update smith?", []choiceprompt.Option{
-			{Label: "Update now", Value: "update", Hint: hint},
-			{Label: "Not now", Value: "no", Hint: "changes nothing; smith update asks again whenever you run it"},
-		}, "update", bufio.NewReader(in), errOut)
-		if answer != "update" {
-			fmt.Fprintln(out, "Nothing changed.")
-			return nil
-		}
 	}
 	if managed {
 		program, err := smithreleases.Install(ctx, o.Home, u.Latest, runtime.GOOS, runtime.GOARCH, smithreleases.PublicKey)
