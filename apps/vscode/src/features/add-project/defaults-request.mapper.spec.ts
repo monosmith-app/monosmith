@@ -9,7 +9,7 @@ describe('defaultsRequest', () => {
       language:     'node',
       with:         ['react'],
       fresh:        false,
-      environments: { names: ['lcl', 'dev', 'uat', 'prd'], default: 'prd', output: 'workspace', envFiles: 'commit' },
+      environments: { names: ['lcl', 'dev', 'uat', 'prd'], default: 'prd', output: 'project', envFiles: 'commit' },
     })
   })
 

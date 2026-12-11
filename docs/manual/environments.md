@@ -40,7 +40,7 @@ and the plan shows them.
 |---|---|---|---|
 | Which environments? Names are lowercase words, pre-filled and editable. | `--environments lcl,dev,uat,prd` (`none` for one build, as before) | `lcl, dev, uat, prd` | Each environment is one more build and one more `.env.<name>` file. |
 | Which environment is `smith run build`? | `--default-environment prd` | `prd`, else the last | CI and the release build this one. The others are `build:<name>`. |
-| Where do the builds go? | `--environment-output workspace` or `project` | `workspace`: `dist/apps/web/<name>` | `project` puts them in `apps/web/dist/<name>`. smith doctor accepts both. |
+| Where do the builds go? | `--environment-output project` or `workspace` | `project`: `apps/web/dist/<name>`, as every Node app builds (ADR 0116) | `workspace` puts them in `dist/apps/web/<name>`. smith doctor accepts both. |
 | Commit the `.env.<name>` files? | `--env-files commit` or `example` | `commit`: they hold no secret | `example` commits only `.env.example` and git ignores `.env.<name>`; each machine and CI job then makes its own files. |
 
 `terser` is not the minifier. It needs the extra dependency `terser`, and `minify: true` uses the
@@ -54,7 +54,8 @@ smith run build:uat -p web                 # one environment
 smith run build build:lcl build:dev build:uat -p web   # all of them: build is the default one
 ```
 
-`smith run build:uat` reads `apps/web/.env.uat` and writes `dist/apps/web/uat`. Each environment is
+`smith run build:uat` reads `apps/web/.env.uat` and writes `apps/web/dist/uat` (`dist/apps/web/uat`
+with `--environment-output workspace`). Each environment is
 cached on its own, and no two tasks write the same folder, so all of them can run at once in one
 run (see [run](run.md#files-and-environment)).
 

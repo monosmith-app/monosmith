@@ -8,7 +8,6 @@ import (
 	"github.com/monosmith-app/monosmith/apps/smith/features/convertplan"
 	"github.com/monosmith-app/monosmith/apps/smith/features/turboworkspace"
 	"github.com/monosmith-app/monosmith/apps/smith/features/workspace"
-	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
 )
 
 // pluginDependsOn is what the Node plugin makes each well-known script depend
@@ -107,11 +106,8 @@ func mapPackageTasks(c taskContext, p *turboworkspace.Package, pp *convertplan.P
 			for _, loose := range out.Loose {
 				c.plan.Add(convertplan.Manual, pp.Name, script, fmt.Sprintf("the output %s is not a directory inside the package; smith caches directories, so list the directory it sits in under outputs in smith.toml", loose))
 			}
-			// An app builds into the workspace's dist; a library or package
-			// builds in its own folder (ADR 0102), so its outputs are right.
-			if script == "build" && len(out.Dirs) > 0 && pp.Kind == protocol.ProjectApp {
-				c.plan.Add(convertplan.Manual, pp.Name, script, "the build writes to "+strings.Join(out.Dirs, ", ")+" inside the package, and smith doctor fails a build that does not write to the workspace's "+buildDirOf(pp.Root)+": point the tool there (tsconfig outDir, --outdir) and update main, types and exports, then set outputs to match")
-			}
+			// Every Node project builds in its own folder (ADR 0102, ADR 0116),
+			// so outputs inside the package are right.
 		}
 		if turboCaches && (def.Inputs != nil || len(c.global) > 0) {
 			inputs := []string{"**/*"}
@@ -245,5 +241,3 @@ func dedupe(in []string) []string {
 	return out
 }
 
-// buildDirOf is the directory smith builds a project into.
-func buildDirOf(root string) string { return protocol.ProjectBuildDir(root) + "/" }

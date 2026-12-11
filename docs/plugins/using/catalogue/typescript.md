@@ -28,11 +28,11 @@ Nothing it writes replaces a file that exists.
 | Kind | Scripts it writes | Notes |
 |---|---|---|
 | `lib` | `typecheck` | a library is imported from its sources (`"exports": "./src/index.ts"`), so it has no `build` |
-| `app` | `build` (`tsc -p tsconfig.build.json`), `typecheck`, `start` (`node --enable-source-maps ../../dist/apps/<name>/main.js`), `dev` (`node --watch --inspect --conditions=source src/main.ts`: restarts on change, with a debugger) | `main` points at the build output in `dist/` |
+| `app` | `build` (`tsc -p tsconfig.build.json`), `typecheck`, `start` (`node --enable-source-maps dist/main.js`), `dev` (`node --watch --inspect --conditions=source src/main.ts`: restarts on change, with a debugger) | `main` points at the build output in `dist/` |
 | `package` | `build`, `typecheck` | published as compiled JavaScript |
 
 The node plugin reads the scripts and creates the tasks `build`, `typecheck` and `start`; see
-[its Tasks section](node.md#tasks). `build` is cached and writes `dist/<project dir>`.
+[its Tasks section](node.md#tasks). `build` is cached and writes `dist` in the project (ADR 0116).
 
 ## Creating a project
 
@@ -66,7 +66,7 @@ manifest records the stack: `"smith": { "kind": "lib", "stack": "node-ts" }`. Th
 `verbatimModuleSyntax`, `erasableSyntaxOnly`, `rewriteRelativeImportExtensions`: the options live in that package, so you
 adapt them by setting a value in the base), and the root `package.json` gets the `typescript`, `@types/node` and
 `@monosmith/tsconfig` dev dependencies. Each project's `tsconfig.json` extends the base and holds only `rootDir` and `include`;
-its `build` script passes `--outDir` for `dist/<project dir>`, so no tsconfig names an output folder.
+its `build` script passes `--outDir dist`, the project's own build folder.
 
 ### The tsconfig chain
 

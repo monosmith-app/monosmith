@@ -679,7 +679,7 @@ below are fixed so that the VS Code extension uses the same words:
 
 | Option | What it does |
 | --- | --- |
-| `Use these: lcl, dev, uat, prd` (default, first) | Ends the questions. The hint says: smith run build builds prd, the builds go to `dist/apps/<name>/<env>`, and the `.env` files are written for you and kept in git (smith commits nothing). |
+| `Use these: lcl, dev, uat, prd` (default, first) | Ends the questions. The hint says: smith run build builds prd, the builds go to `dist/<env>` in the app, and the `.env` files are written for you and kept in git (smith commits nothing). |
 | `Change the names…` | Asks the names (pre-filled with the default four, edit the list), then which one `smith run build` builds (prd, else the last name, marked default). |
 | `Change the build default, the output or the .env files…` | Asks which environment `smith run build` builds, where the builds go, and whether the `.env` files are kept in git. |
 | `One build only` | `--environments none`: one Vite build. |

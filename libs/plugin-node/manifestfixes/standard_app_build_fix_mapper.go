@@ -16,9 +16,9 @@ import (
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
 )
 
-// StandardAppBuildDescription names the fix that gives an app smith's
-// standard build layout.
-const StandardAppBuildDescription = "give the app smith's standard build: one tsconfig.build.json, built into the workspace's dist, with a .pre-smith copy of each replaced file"
+// StandardAppBuildDescription names the fix that gives a VS Code extension
+// smith's standard build layout.
+const StandardAppBuildDescription = "give the VS Code extension smith's standard build: one tsconfig.build.json, built into the workspace's dist, where its .vsix is packed, with a .pre-smith copy of each replaced file"
 
 // preSmith is the suffix of the copy kept of a replaced file (ADR 0110).
 const preSmith = ".pre-smith"
@@ -32,8 +32,8 @@ var (
 	projectTsconfig = regexp.MustCompile(`^tsconfig\.[A-Za-z0-9_-]+\.json$`)
 )
 
-// StandardAppBuildFix gives an app smith's standard build layout (ADR 0102,
-// ADR 0110): one tsconfig.build.json that names no output folder, and the
+// StandardAppBuildFix gives a VS Code extension smith's standard build layout
+// (ADR 0102, ADR 0110, ADR 0116): one tsconfig.build.json that names no output folder, and the
 // build scripts that pass --outDir dist/<project dir> to tsc and tsc-alias.
 // Every tsconfig.<name>.json that sets outDir is replaced: tsconfig.build.json
 // takes the standard content (it keeps its "tsc-alias" options, which the
@@ -44,8 +44,12 @@ var (
 // follow the build. tsconfig.json keeps its own options (paths, lib, types):
 // they are choices of the project (ADR 0110, decision 3).
 //
-// Parameters: workspaceRoot is the absolute workspace folder; p is the app.
-// Returns: the fix, or nil when the app has no package.json or no tsconfig
+// Doctor offers it only for a VS Code extension: every other Node project, an
+// app included, builds inside its own folder and gets BuildInPlaceFix.
+//
+// Parameters: workspaceRoot is the absolute workspace folder; p is the
+// extension.
+// Returns: the fix, or nil when the extension has no package.json or no tsconfig
 // that sets an output folder.
 func StandardAppBuildFix(workspaceRoot string, p protocol.Project) *protocol.Fix {
 	dir := filepath.Join(workspaceRoot, filepath.FromSlash(p.Root))

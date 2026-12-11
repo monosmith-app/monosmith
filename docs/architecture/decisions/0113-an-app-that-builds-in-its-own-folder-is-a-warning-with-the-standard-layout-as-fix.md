@@ -1,6 +1,6 @@
 # ADR 0113: An app that builds in its own folder is a warning with the standard layout as fix
 
-- Status: accepted
+- Status: superseded by [ADR 0116](0116-node-apps-build-inside-their-own-folder.md)
 - Date: 2026-12-07
 - Amends: [ADR 0102](0102-node-libraries-build-inside-their-own-folder.md) (decision 1, how doctor reports an app),
   [ADR 0110](0110-a-plugin-gives-the-standard-configuration-of-a-converted-project.md) (decision 3, for the build of an app)

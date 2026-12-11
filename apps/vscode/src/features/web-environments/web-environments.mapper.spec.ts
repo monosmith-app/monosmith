@@ -48,7 +48,7 @@ describe('the flags of the environments', () => {
 
 describe('the single environments question', () => {
   it('starts on prd, else the last name, never on lcl', () => {
-    expect(startingEnvironments([])).toEqual({ names: ['lcl', 'dev', 'uat', 'prd'], default: 'prd', output: 'workspace', envFiles: 'commit' })
+    expect(startingEnvironments([])).toEqual({ names: ['lcl', 'dev', 'uat', 'prd'], default: 'prd', output: 'project', envFiles: 'commit' })
     expect(startingEnvironments(['lcl', 'qa']).default).toBe('qa')
   })
 
@@ -58,7 +58,7 @@ describe('the single environments question', () => {
 
   it('says every choice in one sentence', () => {
     expect(describeEnvironments(startingEnvironments([]))).toBe(
-      'Environments: lcl, dev, uat, prd; smith run build builds prd; builds go to dist/apps/<name>/<env>; .env files are created and kept by git',
+      'Environments: lcl, dev, uat, prd; smith run build builds prd; builds go to dist/<env> inside the app; .env files are created and kept by git',
     )
     expect(describeEnvironments({ ...startingEnvironments([]), output: 'project', envFiles: 'example' })).toContain('dist/<env> inside the app; .env files are created and ignored by git')
   })

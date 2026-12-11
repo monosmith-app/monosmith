@@ -36,8 +36,13 @@ func TestGenerate(t *testing.T) {
 	if !strings.Contains(read(".dockerignore"), "**/node_modules") {
 		t.Error("the context leaves node_modules out")
 	}
-	if res, _ := Generate(ws, app("web")); len(res.Files) != 1 || !strings.Contains(read("apps/web/Dockerfile"), "COPY dist/apps/web/ /usr/share/nginx/html/") {
+	if res, _ := Generate(ws, app("web")); len(res.Files) != 1 || !strings.Contains(read("apps/web/Dockerfile"), "COPY apps/web/dist/ /usr/share/nginx/html/") {
 		t.Errorf("a web app is served by nginx; .dockerignore is written once: %+v", res)
+	}
+	write("apps/site/index.html", "<!doctype html>")
+	write("apps/site/package.json", `{"scripts":{"build":"vite build --mode prd --outDir dist/prd"}}`)
+	if _, err := Generate(ws, app("site")); err != nil || !strings.Contains(read("apps/site/Dockerfile"), "COPY apps/site/dist/prd/ /usr/share/nginx/html/") {
+		t.Errorf("a web app built per environment serves the default environment's folder:\n%s", read("apps/site/Dockerfile"))
 	}
 	if res, _ := Generate(ws, app("worker")); len(res.Files) != 0 || !strings.Contains(res.Notes[0], "Write apps/worker/Dockerfile") {
 		t.Errorf("an app without a recipe gets a note: %+v", res)

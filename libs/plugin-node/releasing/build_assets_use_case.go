@@ -20,8 +20,9 @@ var placeholder = regexp.MustCompile(`\{(\w+)\}`)
 // hostPlatform is the machine's "os/arch"; tests replace it.
 var hostPlatform = runtime.GOOS + "/" + runtime.GOARCH
 
-// BuildAssets zips a Node app's build (dist/<project dir>) as its release
-// asset for this machine's platform. A Node app cannot be cross-built, since
+// BuildAssets zips a Node app's build (its build task's output, dist inside
+// the app) as its release asset for this machine's platform. A Node app
+// cannot be cross-built, since
 // what differs per platform is native code npm installed for this machine,
 // so it is built on each OS: a native app ("smith": {"native": true}), whose
 // native jobs each ask for their own platform.

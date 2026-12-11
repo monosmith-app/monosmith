@@ -52,7 +52,7 @@ has none) for:
 | App | Dockerfile |
 |---|---|
 | Go | builds the binary in `golang:<go version>-alpine`, ships on `gcr.io/distroless/static-debian12:nonroot` |
-| static web (an `index.html`, `angular.json` or `astro.config.mjs`) | nginx serving `dist/<app dir>` |
+| static web (an `index.html`, `angular.json` or `astro.config.mjs`) | nginx serving the app's build: `dist` in the app (ADR 0116), or the `--outDir` of its `build` script, such as `dist/prd` for a web app built per environment |
 | Node that has a `build` script | installs from the app's pruned `dist/<app dir>` with `npm ci --omit=dev` (Node 24) |
 | anything else | no file; a note says to write `<dir>/Dockerfile` |
 

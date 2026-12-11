@@ -189,16 +189,16 @@ object AddRowsAlgorithm {
     val outputRows =
         listOf(
             ChoiceRowContract(
-                "workspace",
-                say(GUIDE_WEB_ENVIRONMENTS_STEPS_IN_THE_WORKSPACE),
-                say(JETBRAINS_ADDCHOICES_DEFAULT),
-                say(JETBRAINS_ADDPROJECT_DIST_APPS_APP_NAME_AT),
-            ),
-            ChoiceRowContract(
                 "project",
                 say(GUIDE_WEB_ENVIRONMENTS_STEPS_IN_THE_PROJECT),
-                "",
+                say(JETBRAINS_ADDCHOICES_DEFAULT),
                 say(JETBRAINS_ADDPROJECT_DIST_NAME_INSIDE_THE_APP),
+            ),
+            ChoiceRowContract(
+                "workspace",
+                say(GUIDE_WEB_ENVIRONMENTS_STEPS_IN_THE_WORKSPACE),
+                "",
+                say(JETBRAINS_ADDPROJECT_DIST_APPS_APP_NAME_AT),
             ),
         )
 

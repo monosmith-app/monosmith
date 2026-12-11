@@ -58,9 +58,8 @@ The scripts it writes become tasks through the [node plugin](node.md#tasks):
 }
 ```
 
-`vite.config.ts` sends the build to the workspace's `dist/<app dir>` (`outDir: '../../dist/apps/<name>'`,
-`emptyOutDir: true`), never to a `dist/` inside the app, so the task's declared output is where the
-files are. Browser apps are released by their tag: they are never sent to a registry.
+`vite.config.ts` sends the build to `dist/` inside the app (`outDir: 'dist'`, `emptyOutDir: true`),
+as every Node project builds (ADR 0116), so the task's declared output is where the files are. Browser apps are released by their tag: they are never sent to a registry.
 
 ## Creating a project
 
@@ -102,7 +101,7 @@ environment ([ADR 0081](../../../architecture/decisions/0081-a-web-app-builds-on
 required without a terminal, `none` for one build) and writes for each a `.env.<name>` file, a script
 `vite build --mode <name> --outDir <folder>` and, once, `vite.build.ts` with `build(mode)`. The default
 environment is the task `build`; the others are `build:<name>`, each with its own output folder
-(`dist/apps/<app>/<name>`, or `dist/<name>` in the app when asked). `smith environments` lists, adds and
+(`dist/<name>` in the app, or `dist/apps/<app>/<name>` with `--environment-output workspace`). `smith environments` lists, adds and
 removes them: see [Environments](../../../manual/environments.md).
 
 ## Settings, releasing, CI

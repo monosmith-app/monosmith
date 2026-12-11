@@ -100,7 +100,7 @@ class AddProjectUseCaseTest {
         assertTrue(AddProjectUseCase.run(fake.ports, emptyList(), follow) {})
         assertEquals(
             "add app web --lang node --with react --environments lcl,dev,uat,prd --default-environment prd " +
-                "--environment-output workspace --env-files commit --dry-run",
+                "--environment-output project --env-files commit --dry-run",
             addCalls().first().joinToString(" "),
         )
     }

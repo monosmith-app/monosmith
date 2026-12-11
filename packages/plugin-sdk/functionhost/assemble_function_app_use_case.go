@@ -15,15 +15,20 @@ import (
 var assembledFiles = []string{"package.json", "host.json", "local.settings.json"}
 
 // AssembleFunctionApp copies the manifest files of a function app next to its
-// compiled code, in the build folder. That folder is what the function host
-// runs and what the zip holds. A file the project does not have is skipped.
+// compiled code, when the build folder is not the project folder. A Node
+// function app builds in its own folder and runs from it (ADR 0116), so for
+// it the function does nothing. A build folder elsewhere (an app that keeps
+// an old layout, or a plugin that builds outside the project) is what the
+// function host runs, so it gets the files. A file the project does not have
+// is skipped.
 //
-// When the project has its own node_modules (npm installs a package there,
-// not in the workspace root, when it cannot hoist it), the build folder gets
-// a node_modules link to it. Node looks for a package in the node_modules of
-// the importing file's folders, upward; from the build folder, under the
-// workspace's dist, that walk never reaches the project's folder. The link is
-// not shipped: the package step and the task cache leave it out.
+// When the build folder differs from the project and the project has its own
+// node_modules (npm installs a package there, not in the workspace root, when
+// it cannot hoist it), the build folder gets a node_modules link to it. Node
+// looks for a package in the node_modules of the importing file's folders,
+// upward; from a build folder outside the project, that walk never reaches
+// the project's folder. The link is not shipped: the package step and the
+// task cache leave it out.
 //
 // Parameters: projectDir is the project folder; buildDir the folder the
 // compiler wrote the code into.

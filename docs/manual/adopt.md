@@ -78,9 +78,10 @@ Interactions:
 - `--install` and `--eslint` only mean something with `--init`. `--install` runs
   `npm install` for the Node projects. `--eslint` writes the two-line root
   `eslint.config.mjs` and adds `@monosmith/eslint-config` to the root devDependencies.
-- A project that keeps its own build output (its own `dist/`, `build/`) is reported by `smith doctor`,
-  which can move it into the workspace's `dist/<project dir>` after you confirm; see
-  [doctor](doctor.md#a-build-that-writes-outside-dist).
+- A Node project that builds outside its own folder (`../../dist/apps/api`) is reported by
+  `smith doctor`, which can move the build back into the project's own `dist` after you confirm;
+  see [doctor](doctor.md#a-build-that-writes-outside-dist). A build in the project's own `dist/`
+  or `build/` stays as it is.
 - An Electron app packed with Electron Forge or electron-builder keeps its configuration. Its
   packing scripts ship the packed app into `dist/<project dir>` at once. `smith doctor` reports
   a tool that packs inside the project and offers to move it to `dist/electron/<project dir>`
@@ -148,10 +149,10 @@ before the commit:
    (`--yes` applies it). TypeScript 5.9 keeps the compiler options of a TypeScript 4 project.
    The 6.x that smith's stacks write turns some of them into errors (`moduleResolution: "node"`),
    so smith does not go to 6. Without the change, the "Left to do" list names it.
-2. **Build in place.** A `tsc` build into `lib/` builds into `dist`: a library or a package in its
-   own `dist`, an app in the workspace's `dist/<project dir>` (ADR 0102). `main`, `types` and the
-   other entry points follow. A create-react-app project builds with Vite: `public/index.html`
-   becomes `index.html`, and `vite.config.ts` builds into the workspace's `dist/<project dir>`.
+2. **Build in place.** A `tsc` build into `lib/` builds into the project's own `dist`: a library,
+   a package or an app (ADR 0102, ADR 0116). `main`, `types` and the other entry points follow.
+   A create-react-app project builds with Vite: `public/index.html` becomes `index.html`, and
+   `vite.config.ts` builds into `dist` in the app.
    Its tests run with Vitest in jsdom, and a project without tests loses its `react-scripts test`
    script. `dist` goes into `.gitignore`. A Vite build stays as it is, also after a type check
    (`tsc && vite build`): Vite is the build smith writes for a web app. A rollup, webpack or

@@ -126,8 +126,10 @@ per package. It runs `smith py-deps-check` and `smith go-deps-check`:
 ## Builds go to dist/
 
 Every build writes to one directory at the workspace root, `dist/`, in a path
-that mirrors the project's: `apps/web` builds into `dist/apps/web/`. Nothing is
-written into a source tree, and deleting `dist/` cleans everything.
+that mirrors the project's: `apps/api` (Go) builds into `dist/apps/api/`. Nothing is
+written into a source tree, and deleting `dist/` cleans everything. A Node project is the
+exception: it builds into `dist/` inside its own folder, beside its `package.json` and
+`node_modules` (ADR 0102, ADR 0116).
 `dist/drop/` holds what `smith ci pack` keeps, and `dist/release/` holds release
 assets. A tool that builds the whole workspace into one directory gets its own
 folder there: Cargo builds into `dist/cargo` (`target-dir` in
@@ -137,7 +139,7 @@ folder there: Cargo builds into `dist/cargo` (`target-dir` in
 |---|---|
 | Go | `dist/<project dir>/`: the app's binary (`go build -o`) |
 | Python | `dist/<project dir>/`: a package's wheel and sdist (`python -m build --outdir`) |
-| Node (TypeScript) | `dist/<project dir>/`: an app's or a package's compiled JavaScript (`tsc`, `outDir`); a Vite, Angular or Astro app's site |
+| Node (TypeScript) | `dist/` inside the project: an app's, a library's or a package's compiled JavaScript (`tsc`, `outDir`); a Vite, Angular or Astro app's site. A VS Code extension builds into `dist/<project dir>/`. `smith func package` and `smith run prune` still write their deploy folders to `dist/<project dir>/` |
 | Dart, Flutter | `dist/<project dir>/`: a Flutter web app, or a Dart app's `dart build cli` output |
 | C, C++ | `dist/<project dir>/`: the CMake build (Ninja) |
 | Bicep | `dist/<project dir>/template` and `parameters` |

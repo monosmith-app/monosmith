@@ -115,7 +115,7 @@ web has 7 tasks:
   test       npm run test  (cached, after ^build)
   typecheck  npm run typecheck  (cached, after ^build)
 
-web:build — Compile into the workspace's dist/<project dir>
+web:build — Compile into dist/ inside the project
   command    npm run build
 ...
 ```

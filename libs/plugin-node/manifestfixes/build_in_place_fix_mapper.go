@@ -7,9 +7,9 @@ import (
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
 )
 
-// BuildInPlaceFix moves the build of a library or package that compiles
-// outside its folder (../../dist/<project dir>) back into its own dist (ADR
-// 0102). The tsconfig or build script names ./dist, the package.json entries
+// BuildInPlaceFix moves the build of a Node project (a library, a package or
+// an app) that compiles outside its folder (../../dist/<project dir>) back into
+// its own dist (ADR 0102, ADR 0116). The tsconfig or build script names ./dist, the package.json entries
 // that led to the old folder (main, types, exports, scripts) follow it, and an
 // outputs override in smith.toml for the old folder is removed. It returns nil
 // when there is nothing to edit. Doctor asks before it applies it.

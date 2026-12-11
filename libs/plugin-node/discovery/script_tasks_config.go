@@ -46,7 +46,8 @@ var eslintFix = &protocol.TaskFix{
 func TaskFor(script, root string, scripts map[string]string) protocol.Task {
 	t, known := scriptTasks[script]
 	if script == "build" {
-		// Every build goes to the workspace's dist/<project dir>.
+		// The default of a VS Code extension and of a project at the workspace
+		// root: describe gives every other project its own dist (ADR 0116).
 		t.Outputs = []string{protocol.BuildDirFromProject(root)}
 	}
 	if dir, ok := environmentBuildDir(script, scripts[script]); ok {

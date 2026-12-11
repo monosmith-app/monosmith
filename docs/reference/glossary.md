@@ -85,10 +85,12 @@ the reason and the way back. See [`smith divergences`](../manual/divergences.md)
 ## dist
 
 The one directory at the workspace root where every build writes, in a path
-that mirrors the project's (`apps/web` builds into `dist/apps/web`). Delete
-`dist/` to clean everything. `smith doctor` fails a task whose output goes
-anywhere else, and for a Node project it offers to
-[move the build](../manual/doctor.md#a-build-that-writes-outside-dist) there.
+that mirrors the project's (`apps/api` builds into `dist/apps/api`). Delete
+`dist/` to clean everything. A Node project builds into `dist` inside its own
+folder instead (ADR 0102, ADR 0116), and a VS Code extension into `dist/<project dir>`.
+`smith doctor` fails a task whose output goes anywhere else, and for a Node project
+it offers to [move the build](../manual/doctor.md#a-build-that-writes-outside-dist)
+back into the project.
 
 ## framework
 

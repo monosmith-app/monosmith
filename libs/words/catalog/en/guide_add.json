@@ -43,6 +43,6 @@
   "guide.add_project_picks.layer.framework": "a framework",
   "guide.add_project_picks.layer.shell": "a desktop shell",
   "guide.add_project_picks.layer.host": "a cloud host",
-  "guide.add_project_setup.note": "The defaults are the answers the stack suggests: the choices you picked above, or none, and the shape of the other projects of its kind.\nA web app is built for lcl, dev, uat and prd: smith run build builds prd, the builds go to dist/apps/<name>/<env>, and the .env files are written for you and kept in git.\nThe plan shows every default as a flag, and nothing is written before you say so.",
+  "guide.add_project_setup.note": "The defaults are the answers the stack suggests: the choices you picked above, or none, and the shape of the other projects of its kind.\nA web app is built for lcl, dev, uat and prd: smith run build builds prd, the builds go to dist/<env> in the app, and the .env files are written for you and kept in git.\nThe plan shows every default as a flag, and nothing is written before you say so.",
   "guide.choices_in_words.no": "no {layer}"
 }

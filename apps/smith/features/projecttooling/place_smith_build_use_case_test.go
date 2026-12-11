@@ -114,7 +114,7 @@ func TestPlaceSmithBuildMovesCreateReactAppOntoVite(t *testing.T) {
 		t.Errorf("index.html: %s", readFile(t, root, "apps/demo/index.html"))
 	}
 	config := readFile(t, root, "apps/demo/vite.config.ts")
-	for _, want := range []string{"'../../dist/apps/demo'", "base:    '/demo/'", "setupFiles:  ['src/setupTests.ts']"} {
+	for _, want := range []string{"outDir:      'dist'", "base:    '/demo/'", "setupFiles:  ['src/setupTests.ts']"} {
 		if !strings.Contains(config, want) {
 			t.Errorf("vite.config.ts lacks %s:\n%s", want, config)
 		}

@@ -12,10 +12,11 @@ import (
 	"github.com/monosmith-app/monosmith/packages/plugin-sdk/protocol"
 )
 
-// moveBuildIntoDist points the build of an app (or a VS Code extension) at
-// the workspace's dist/<project dir>, the folder smith builds and caches it
-// into, so the workspace does not start with a failing doctor check. A library
-// or package keeps building inside its own folder (ADR 0102). It uses the
+// moveBuildIntoDist points the build of a VS Code extension at the
+// workspace's dist/<project dir>, the folder it packs its .vsix from, so the
+// workspace does not start with a failing doctor check. Every other Node
+// project, an app included, keeps building inside its own folder (ADR 0102,
+// ADR 0116), so the function returns "" for it. It uses the
 // same edit as smith doctor --fix (the tsconfig outDir becomes an --outDir
 // flag of the build script, and main, types and start follow). It leaves the
 // build alone, and says why, when that edit is refused. It returns the note

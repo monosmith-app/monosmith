@@ -19,6 +19,6 @@ func sharedWorkOutputFinding(shared []string) protocol.Finding {
 	}
 	f.Problem = doctorchecks.LeadProblem(shared)
 	f.Detail = doctorchecks.Summary(shared, "; ", doctorchecks.ShownProblems) + ". A cache restore empties each output folder first, so it would delete the build state of the other projects"
-	f.Remedy = "list only the project's own " + protocol.BuildDir + "/<project dir> in the task's outputs (smith.toml outputs = [...]); for a plugin's own task, update the plugin"
+	f.Remedy = "list only the project's own " + protocol.BuildDir + "/<project dir> (dist inside a Node project) in the task's outputs (smith.toml outputs = [...]); for a plugin's own task, update the plugin"
 	return f
 }

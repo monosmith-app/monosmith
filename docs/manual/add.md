@@ -131,7 +131,7 @@ smith add app site --lang node --with html --environments none     # one build, 
 The names are lowercase words. smith writes `.env.<name>` for each, `vite.build.ts` with `build(mode)`, one
 build script per environment and the settings in `smith.toml`; the plan lists every file first. The
 other answers have flags too: `--default-environment` (the task `build`, default `prd`),
-`--environment-output workspace|project` (default `workspace`: `dist/apps/<app>/<name>`) and
+`--environment-output project|workspace` (default `project`: `dist/<name>` in the app) and
 `--env-files commit|example` (default `commit`). See [Environments](environments.md).
 
 ## In the terminal interface and in VS Code

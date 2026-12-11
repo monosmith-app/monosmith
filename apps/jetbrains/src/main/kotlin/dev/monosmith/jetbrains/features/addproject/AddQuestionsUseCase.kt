@@ -81,7 +81,7 @@ object AddQuestionsUseCase {
                         EnvironmentsContract(
                             EnvironmentsAlgorithm.defaults,
                             EnvironmentsAlgorithm.defaultOf(EnvironmentsAlgorithm.defaults),
-                            "workspace",
+                            "project",
                             "commit",
                         )
                     } else {

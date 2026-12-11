@@ -195,7 +195,7 @@ What it cannot map is reported, never dropped silently:
 | `persistent: true` | **Behaves differently**: the task is left uncached and `smith run` keeps it running; `smith dev` starts several apps' `start` tasks together |
 | `interactive`, `with` | **Not supported**: `smith run` does not forward stdin, and has no link between a persistent task and the tasks started beside it |
 | `remoteCache` | **Not supported**: smith shares its cache through the bucket or URL set as `[cache] remote` (see [tasks and cache](../reference/tasks-and-cache.md#remote-cache)) |
-| a build whose `outputs` are inside the package | **Needs you**: `smith doctor` fails a build that does not write to `dist/<project dir>`; point the tool there and update `main`, `types` and `exports` |
+| a build whose `outputs` are inside the package | kept: every Node project builds inside its own folder (ADR 0102, ADR 0116) |
 | `//#task` (a root task), a `dependsOn` smith cannot name | a root task stays a root script; **Needs you** for the rest |
 | `ui`, `daemon`, `envMode`, `cacheDir`, `outputLogs` and the like | dropped: they only set how turbo runs |
 | a script with a `--filter` by graph or path (`web...`, `./apps/*`), `--dry`, `--parallel`, arguments after `--` | **Needs you**: left as it is |
@@ -286,8 +286,6 @@ the exit code is 2 (a warning, not a failure). The end of a real run:
 
 ```text
 ▲ check the workspace with doctor
-  × app:build writes apps/app/dist-dev (from smith.toml [projects.app.tasks.build]), not dist/apps/app/ (and 2 more)
-    → build each project into dist/<project dir>/: point the tool there (tsconfig outDir, --outdir, -o) and the task's outputs (smith.toml outputs = [...]); ...
   × api:build writes dist/apps/api but its task caches apps/api/dist: a cache hit would leave ../../dist/apps/api empty
     → declare outputs = ["../../dist/apps/api", "dist"] under [projects.api.tasks.build] in smith.toml
   → check again: smith doctor

@@ -26,7 +26,7 @@ The scripts it writes become tasks through the [node plugin](node.md#tasks):
 
 | Script | Command | Note |
 |---|---|---|
-| `build` | `ng build` | into `dist/<app dir>` |
+| `build` | `ng build` | into `dist` in the app (ADR 0116) |
 | `typecheck` | `ngc -p tsconfig.app.json` | the Angular compiler type-checks the templates too |
 | `start` | `ng serve` | |
 | `lint` | `eslint .` | from the `eslint` plugin |
