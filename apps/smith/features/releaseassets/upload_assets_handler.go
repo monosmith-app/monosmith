@@ -22,7 +22,7 @@ func Command(version string, prepare func(out io.Writer) func(ctx context.Contex
 		Short: "Build a release's files with its build command and upload them to its GitHub Release",
 		Long: `assets runs, for the projects released at HEAD that have a build in
 [projects.<name>.release], that command on this machine (SMITH_PLATFORM,
-SMITH_VERSION and SMITH_TAG are set) and uploads the files matching their
+SMITH_RELEASE_VERSION and SMITH_TAG are set) and uploads the files matching their
 assets globs to the GitHub Release with gh release upload --clobber. The
 generated GitHub Actions workflow runs it on one runner per platform.
 

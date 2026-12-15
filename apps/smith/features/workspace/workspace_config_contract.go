@@ -791,7 +791,7 @@ type ProjectRelease struct {
 	// of each of Platforms, that makes the release files Assets names. With
 	// it, the files are attached to the GitHub Release with gh release
 	// upload instead of being built by the project's plugin, and Platforms
-	// are the CommandPlatforms names. It sees SMITH_PLATFORM, SMITH_VERSION
+	// are the CommandPlatforms names. It sees SMITH_PLATFORM, SMITH_RELEASE_VERSION
 	// and SMITH_TAG.
 	Build string `toml:"build"`
 	// Assets are workspace-relative globs of the files Build leaves, each

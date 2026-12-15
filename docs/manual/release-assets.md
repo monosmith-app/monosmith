@@ -92,7 +92,8 @@ last one, which stops the run and names the flags, so nothing is built from code
 ## Files and environment
 
 Runs the command with `sh -c` (`bash -c` on Windows, else `cmd /C`) from the workspace root,
-with `SMITH_PLATFORM`, `SMITH_VERSION` and `SMITH_TAG` added to the environment. `gh` needs
+with `SMITH_PLATFORM`, `SMITH_RELEASE_VERSION` and `SMITH_TAG` added to the environment (not
+`SMITH_VERSION`, which the smith launchers read as the smith version to run). `gh` needs
 `GH_TOKEN` or `GITHUB_TOKEN` with `contents: write`, or a signed-in session.
 
 ## Examples
