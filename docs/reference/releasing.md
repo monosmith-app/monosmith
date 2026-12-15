@@ -238,8 +238,9 @@ platforms = ["windows-x64", "macos-arm64", "macos-x64", "linux-x64", "linux-arm6
 
 `build` is a shell command, run at the workspace root once on a runner of each
 platform, and `assets` are workspace-relative globs of what it leaves. The
-command sees `SMITH_PLATFORM` (one of the five names above), `SMITH_VERSION`
-and `SMITH_TAG`, so it can name its files after the platform. This replaces what
+command sees `SMITH_PLATFORM` (one of the five names above), `SMITH_RELEASE_VERSION`
+and `SMITH_TAG` (not `SMITH_VERSION`: the smith launchers read that as the smith
+version to run, so a build that calls smith would fetch a smith of the release's version), so it can name its files after the platform. This replaces what
 the project's plugin would build: there are no aliases, package manager
 manifests, Linux packages or npm, PyPI, NuGet, RubyGems and pub packages for
 it, and smith refuses a `release` table that sets them next to `build`, that has

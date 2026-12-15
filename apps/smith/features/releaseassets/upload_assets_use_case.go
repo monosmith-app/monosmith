@@ -156,7 +156,7 @@ func buildAndUpload(ctx context.Context, s *session.Session, req Request, p *pro
 	if stamped := stampVersions(ctx, s, p, version); len(stamped) > 0 {
 		defer func() { _ = s.Git.RestoreFiles(stamped...) }()
 	}
-	env := append(os.Environ(), "SMITH_PLATFORM="+platform, "SMITH_VERSION="+version, "SMITH_TAG="+tag)
+	env := append(os.Environ(), buildEnv(platform, version, tag)...)
 	code, err := taskrun.RunProcess(ctx, taskrun.Spec{Argv: shellArgv(p.Release.Build), Dir: s.Root, Env: env, Out: req.Out})
 	if err != nil || code != 0 {
 		return 0, problem.New(fmt.Sprintf("the build of %s for %s failed (exit %d): %v", p.Name, platform, code, err),
@@ -210,4 +210,15 @@ func stampVersions(ctx context.Context, s *session.Session, p *projectgraph.Proj
 	}
 	extra, _ := release.WriteConventionVersions(ctx, s, p, version, false)
 	return append(files, extra...)
+}
+
+// buildEnv is what smith adds to a build command's environment. The release's
+// version is SMITH_RELEASE_VERSION, never SMITH_VERSION: the smith launchers
+// read SMITH_VERSION as the smith version to run, so a build that calls smith
+// (a Tauri app's default build does) would download a smith of that version.
+// Parameters: platform is the CommandPlatforms name; version and tag are the
+// release's.
+// Returns: the KEY=value entries.
+func buildEnv(platform, version, tag string) []string {
+	return []string{"SMITH_PLATFORM=" + platform, "SMITH_RELEASE_VERSION=" + version, "SMITH_TAG=" + tag}
 }
