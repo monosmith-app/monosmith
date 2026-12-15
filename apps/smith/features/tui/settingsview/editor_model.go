@@ -10,6 +10,7 @@ import (
 
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/monosmith-app/monosmith/apps/smith/features/tui/pane"
 	"github.com/monosmith-app/monosmith/apps/smith/features/tui/pathfinder"
 	"github.com/monosmith-app/monosmith/libs/words/words"
 )
@@ -53,6 +54,9 @@ type editor struct {
 	// current is the index of the value the setting has now in a picker of one
 	// value (editChoose), -1 when it has none of the choices.
 	current int
+	// scroll is where the window over the values of a picker starts, apart
+	// from the cursor, so the wheel scrolls without moving it (see pane.Scroll).
+	scroll *pane.Scroll
 	// text and top are the review and the first line shown of it.
 	text    string
 	top     int
@@ -125,7 +129,7 @@ func takesPath(st Setting) bool {
 // newPicker edits a list of fixed choices: Space ticks, Enter saves. When the
 // setting is not set, what its default says is ticked.
 func newPicker(st Setting) *editor {
-	e := &editor{kind: editMulti, title: st.Path, about: st.Explanation, setting: st, choices: st.values(), marked: make([]bool, len(st.Choices))}
+	e := &editor{kind: editMulti, title: st.Path, about: st.Explanation, setting: st, choices: st.values(), marked: make([]bool, len(st.Choices)), scroll: &pane.Scroll{}}
 	for i, o := range st.Choices {
 		if st.Set {
 			e.marked[i] = slices.Contains(st.Current, o.Value)
@@ -135,10 +139,6 @@ func newPicker(st Setting) *editor {
 	}
 	return e
 }
-
-// stackPartsValue is the value of the stack option that opens the picker of
-// the stack's parts. No stack can have the name: it holds a NUL.
-const stackPartsValue = "\x00parts"
 
 // projectOffers are the choices of the open project's language, by axis and
 // then by name.
@@ -156,18 +156,6 @@ func (m Model) projectOffers() []ChoiceOffer {
 		return cmp.Or(cmp.Compare(a.Axis, b.Axis), cmp.Compare(a.Name, b.Name))
 	})
 	return out
-}
-
-// withStackParts adds to the stack setting of a project the option that opens
-// the picker of the stack's parts, when the project's language has choices.
-func (m Model) withStackParts(st Setting) Setting {
-	if st.Name != "stack" || len(m.projectOffers()) == 0 {
-		return st
-	}
-	st.Choices = append(slices.Clone(st.Choices), Option{
-		Value: stackPartsValue, Label: words.Say("settingsview.stack.parts"), Description: words.Say("settingsview.stack.parts.about"),
-	})
-	return st
 }
 
 // newStackParts is the picker of the parts of a project's stack: every choice
@@ -201,7 +189,7 @@ func (m Model) newStackParts(st Setting) *editor {
 // move, Enter saves the one under the cursor. The cursor starts on the value the
 // setting has now, which is its default while it is not set.
 func newChooser(st Setting) *editor {
-	e := &editor{kind: editChoose, title: st.Path, about: st.Explanation, setting: st, choices: st.values(), current: -1}
+	e := &editor{kind: editChoose, title: st.Path, about: st.Explanation, setting: st, choices: st.values(), current: -1, scroll: &pane.Scroll{}}
 	now := ""
 	for _, o := range st.Choices {
 		if o.Default {
@@ -231,7 +219,7 @@ func newSwitch(st Setting) *editor {
 		shown.Choices = append([]Option{{Value: words.Say("settingspage.switch.undecided"), Description: words.Say("settingspage.switch.undecided.about")}}, shown.Choices...)
 		choices = append([]string{""}, choices...)
 	}
-	e := &editor{kind: editChoose, title: st.Path, about: st.Explanation, setting: shown, choices: choices, current: -1}
+	e := &editor{kind: editChoose, title: st.Path, about: st.Explanation, setting: shown, choices: choices, current: -1, scroll: &pane.Scroll{}}
 	now := ""
 	if st.Set || st.Default != "" {
 		now = fmt.Sprint(boolValue(st))
@@ -414,10 +402,6 @@ func (m Model) editorKey(msg tea.KeyMsg) (Model, Result) {
 		case commands.NavConfirm:
 			e.err = ""
 			m.ed = &e
-			if e.choices[e.at] == stackPartsValue {
-				m.ed = m.newStackParts(e.setting)
-				return m, Result{}
-			}
 			if e.choices[e.at] == "" {
 				// Not decided: the switch is left unset, which writes only when a value is there.
 				if !e.setting.Set {

@@ -69,9 +69,9 @@ offers the stacks of the project's language that `smith stacks` lists, each
 with its description, and says why a stack cannot be used. `registry` offers
 `none`, `github-release` and each `[registries]` entry with the places it
 publishes to. `language` offers the enabled language plugins. Until the
-project list loads, the TUI shows `stack` as a text box. The `stack` list
-ends with **Choose the parts…**, which picks the choices of a new stack one by
-one, as `smith stack set` does.
+project list loads, the TUI shows `stack` as a text box. When the
+project's language has choices, the `stack` row opens a list of those choices
+to tick instead, and `Enter` saves the stack they make, as `smith stack set` does.
 
 ```toml
 schema = 1

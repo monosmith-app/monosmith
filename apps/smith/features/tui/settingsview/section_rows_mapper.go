@@ -3,6 +3,7 @@ package settingsview
 import (
 	"fmt"
 	"github.com/monosmith-app/monosmith/apps/smith/features/tui/choicerow"
+	"slices"
 	"strings"
 
 	"github.com/monosmith-app/monosmith/apps/smith/features/tui/pane"
@@ -362,6 +363,8 @@ func (m Model) editorLines(th theme.Theme, w, h int) (lines []string, rowOf map[
 		add(th.Muted(e.about))
 	}
 	var keys string
+	// from and to bound the lines of a picker's values, which scroll.
+	var from, to int
 	switch e.kind {
 	case editRecipeName:
 		lines = append(lines, m.recipeNameLines(th, w)...)
@@ -399,6 +402,7 @@ func (m Model) editorLines(th theme.Theme, w, h int) (lines []string, rowOf map[
 		}
 	case editChoose:
 		lines = append(lines, "")
+		from = len(lines)
 		for i, o := range e.setting.Choices {
 			r := choicerow.Row{Lead: choicerow.Radio(th, i == e.current) + " ", Selected: i == e.at}
 			r.Label, r.Hint = optionRow(o)
@@ -408,9 +412,11 @@ func (m Model) editorLines(th theme.Theme, w, h int) (lines []string, rowOf map[
 				lines = append(lines, " "+l)
 			}
 		}
+		to = len(lines)
 		keys = words.Say("settingsview.keys.choose")
 	case editMulti:
 		lines = append(lines, "")
+		from = len(lines)
 		for i, o := range e.setting.Choices {
 			r := choicerow.Ticks("", e.marked[i], false)
 			r.Label, r.Hint = optionRow(o)
@@ -421,6 +427,7 @@ func (m Model) editorLines(th theme.Theme, w, h int) (lines []string, rowOf map[
 				lines = append(lines, " "+l)
 			}
 		}
+		to = len(lines)
 		keys = words.Say("settingsview.keys.multi")
 	case editReview:
 		var text []string
@@ -446,11 +453,50 @@ func (m Model) editorLines(th theme.Theme, w, h int) (lines []string, rowOf map[
 		lines = append(lines, "")
 		lines = append(lines, indent(pane.Wrap(th.Failure(e.err), max(w-2, 4), 0))...)
 	}
+	if to > from {
+		lines, rowOf = e.window(th, lines, rowOf, from, to, w, h-1)
+	}
 	for len(lines) < h-1 {
 		lines = append(lines, "")
 	}
 	lines = lines[:min(len(lines), max(h-1, 0))]
 	return append(lines, " "+th.Muted(fmt.Sprint(keys))), rowOf
+}
+
+// window cuts the values of a picker (lines from to to, of w cells) to the rows
+// left of h once the lines above and under them have theirs, so the list
+// scrolls as every list does: it follows the cursor only as far as it must,
+// the wheel moves it without the cursor, and a scrollbar shows while values
+// are hidden. rowOf comes back for the lines as they are drawn.
+func (e *editor) window(th theme.Theme, lines []string, rowOf map[int]int, from, to, w, h int) ([]string, map[int]int) {
+	n, room := to-from, max(h-from-(len(lines)-to), 1)
+	if n <= room {
+		return lines, rowOf
+	}
+	first, last := 0, 0
+	for l := to - 1; l >= from; l-- {
+		if rowOf[l] == e.at {
+			if last == 0 {
+				last = l - from
+			}
+			first = l - from
+		}
+	}
+	top := e.scroll.Show(first, room, n)
+	if d := last - (top + room - 1); d > 0 && first < top+room && first >= top+d {
+		// Every line of the wrapped row under the cursor shows.
+		e.scroll.By(d)
+		top += d
+	}
+	out := append(slices.Clone(lines[:from]), pane.Scrollbar(th, slices.Clone(lines[from+top:from+top+room]), w, top, n)...)
+	out = append(out, lines[to:]...)
+	drawn := map[int]int{}
+	for l, i := range rowOf {
+		if l >= from+top && l < from+top+room {
+			drawn[l-top] = i
+		}
+	}
+	return out, drawn
 }
 
 // optionRow is an option as a row of a pick list: the word, marked when it is

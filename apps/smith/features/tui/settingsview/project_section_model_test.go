@@ -1,6 +1,7 @@
 package settingsview
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -119,6 +120,29 @@ type errTest string
 
 func (e errTest) Error() string { return string(e) }
 
+func TestAPickerWithMoreValuesThanRowsScrollsToTheCursorAndTheWheelLeavesTheCursor(t *testing.T) {
+	f := sample()
+	st := Setting{Path: "ci.provider", Type: "string", Explanation: "The CI system."}
+	for i := range 40 {
+		st.Choices = append(st.Choices, Option{Value: fmt.Sprintf("value%02d", i)})
+	}
+	f.snap.Settings = append(f.snap.Settings, st)
+	m := opened(t, f).Show(Workspace)
+	m, _ = press(m, "end", "enter")
+	if out := text(m, 100, 24); !strings.Contains(out, "value00") || strings.Contains(out, "value39") {
+		t.Fatalf("the list starts at its first value:\n%s", out)
+	}
+	m, _ = press(m, "end")
+	out := text(m, 100, 24)
+	if !strings.Contains(out, "value39") || strings.Contains(out, "value00") || !strings.Contains(out, "Esc cancels") {
+		t.Fatalf("the list follows the cursor to the last value and keeps its keys:\n%s", out)
+	}
+	m = m.Wheel(-1)
+	if out := text(m, 100, 24); strings.Contains(out, ") value39") || !strings.Contains(out, "value22") || m.ed.at != 39 {
+		t.Fatalf("the wheel scrolls the values and leaves the cursor (at %d):\n%s", m.ed.at, out)
+	}
+}
+
 func TestTheStackRowOpensAPickerOfTheStacksPartsAndSavesTheTickedChoices(t *testing.T) {
 	_, b := projectSample()
 	inner := b.LoadProject
@@ -147,10 +171,6 @@ func TestTheStackRowOpensAPickerOfTheStacksPartsAndSavesTheTickedChoices(t *test
 	m, _ = settle(m, Result{Cmd: cmd})
 
 	m, _ = press(m, "down", "down", "down", "down", "enter") // the stack row
-	if out := text(m, 110, 30); !strings.Contains(out, "node-jest") || !strings.Contains(out, "Choose the parts") {
-		t.Fatalf("the stack chooser offers the stacks and the parts:\n%s", out)
-	}
-	m, _ = press(m, "down", "enter")
 	out := text(m, 110, 30)
 	for _, want := range []string{"lint: eslint", "test: jest", "test: vitest", "test with Vitest"} {
 		if !strings.Contains(out, want) {
